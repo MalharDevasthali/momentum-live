@@ -1,6 +1,6 @@
 """Momentum 20 public scan: rank the Nifty MidSmallcap 400 from NSE data, on GitHub only.
 
-Runs in GitHub Actions (.github/workflows/scan.yml) and writes scan/latest.json. The page's Run scan button
+Runs in GitHub Actions (.github/workflows/scan.yml, started by hand) and writes scan/latest.json. The page's Run scan button
 (scan/scan.js) reads that file and does the ranking in the visitor's browser. Nothing here talks to the
 private bot or its server.
 

@@ -1,6 +1,6 @@
 // Momentum 20 public scan: the Run scan button and the Ranking table on the public site.
 // Lives only in this repo (momentum-live). Reads scan/latest.json, which .github/workflows/scan.yml
-// rebuilds from NSE data every 15 minutes in market hours, and ranks the stocks here in the browser
+// rebuilds from NSE data when started by hand on GitHub, and ranks the stocks here in the browser
 // with the bot's rules. Needs nothing from the private bot or its server.
 (() => {
   "use strict";
@@ -92,7 +92,7 @@
     const box = document.createElement("div");
     box.className = "public-scan";
     box.innerHTML = `<button type="button" id="public-scan-btn" title="Ranks the Nifty MidSmallcap 400 on NSE data with the bot's rules">Run scan</button>
-      <p class="small muted" id="public-scan-status" style="margin:8px 0 0">Ranks all 400 stocks on NSE data, refreshed every 15 minutes in market hours.</p>`;
+      <p class="small muted" id="public-scan-status" style="margin:8px 0 0">Ranks all 400 Nifty MidSmallcap stocks on NSE data with the bot's rules.</p>`;
     box.style.marginTop = "12px";
     const anchor = $("next-run");
     if (anchor) anchor.after(box); else document.querySelector(".side")?.prepend(box);

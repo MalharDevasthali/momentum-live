@@ -1,12 +1,9 @@
 # Public scan: rank the Nifty MidSmallcap 400 from NSE data and publish scan/latest.json.
-# Runs only on GitHub; nothing here talks to the private bot or its server.
+# Runs only on GitHub, and only when started by hand: Actions > Scan > Run workflow
+# (the GitHub phone app has the same button). No schedule; nothing outside this repo is involved.
 name: Scan
 
-# No schedule: it runs only when started by hand (Actions > Scan > Run workflow).
 on:
-  push:
-    branches: [main]
-    paths: [index.html]           # the daily snapshot replaced the page: put the Run scan button back
   workflow_dispatch:
 
 permissions:
@@ -34,22 +31,14 @@ jobs:
           key: bhav-${{ github.run_id }}
           restore-keys: bhav-
 
-      - name: Make sure the page loads the Run scan script
-        run: python scanner/inject.py
-
       - name: Scan
-        if: github.event_name != 'push'
         run: python scanner/scan.py
 
       - name: Publish
         run: |
           git config user.name "Momentum 20 scan"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add index.html scan/latest.json
+          git add scan/latest.json
           if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
           git commit -q -m "Scan $(TZ=Asia/Kolkata date '+%Y-%m-%d %H:%M') IST"
-          for i in 1 2 3; do
-            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
-            sleep 5
-          done
-          exit 1
+          git push -q origin HEAD:main
