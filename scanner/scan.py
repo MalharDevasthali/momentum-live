@@ -207,7 +207,7 @@ def main():
     rows = []
     for s in symbols:
         row = {"symbol": s, "name": names[s]["name"], "industry": names[s]["industry"], "price": prices.get(s),
-               "base_close": None, "adtv_cr": None, "adjustments": [], "note": ""}
+               "prev_close": None, "base_close": None, "adtv_cr": None, "adjustments": [], "note": ""}
         # Walk back from today. Follow the stock by symbol, or by ISIN if it was renamed; multiply in each
         # split/bonus factor so older closes are on today's share count.
         factor, base, later_close, later_day, traded, sym, isin = 1.0, None, None, None, [], s, None
@@ -226,6 +226,8 @@ def main():
                     factor *= f
                     row["adjustments"].append(f"split/bonus on {later_day:%d %b %Y}: older prices x{f:.3g}")
             later_close, later_day = close, d
+            if row["prev_close"] is None and d < asof:  # the day before the price's day, for "today's move"
+                row["prev_close"] = round(close * factor, 2)
             if liq_start < d < asof:
                 traded.append(close * volume)
             if base is None and d in base_days:
