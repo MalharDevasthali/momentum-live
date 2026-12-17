@@ -289,14 +289,15 @@ dialog label.check { display: flex; gap: 8px; align-items: flex-start; margin-to
   .settings .meaning { grid-column: 1; }
   #stage-detail { display: none; }
 }
-/* Public copy (GitHub Pages): read-only, no controls, no account details. tools/publish_public.py sets body.public. */
+/* Public demo (GitHub Pages): no account details. Run scan -> Place orders runs in the browser (scan/scan.js);
+   nothing reaches a broker. */
 .public-only { display: none; }
 .demo-note { margin: 20px 0 0; padding: 10px 14px; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); font-size: 13px; color: var(--muted); }
 body.public .public-only { display: revert; }
-body.public #login-btn, body.public #login-badge, body.public #publish-btn, body.public .side .action-row,
-body.public #mode-note, body.public #run-error, body.public #cash-form, body.public #cash-msg, body.public #kite-free-row,
-body.public #missed-scan, body.public [data-exit], body.public #tabs [data-tab="settings"], body.public #tabs [data-tab="log"],
-body.public #add-stock-card, body.public #research-card, body.public dialog { display: none !important; }
+body.public #login-btn, body.public #login-badge, body.public #publish-btn, body.public #cash-form, body.public #cash-msg,
+body.public #kite-free-row, body.public #missed-scan, body.public [data-exit], body.public #tabs [data-tab="settings"],
+body.public #tabs [data-tab="log"], body.public #add-stock-card, body.public #research-card, body.public #topup-dialog,
+body.public #funds-dialog { display: none !important; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
