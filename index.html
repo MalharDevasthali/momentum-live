@@ -258,6 +258,13 @@ dialog label.check { display: flex; gap: 8px; align-items: flex-start; margin-to
 .an-cell.live { outline: 2px solid var(--action); outline-offset: 1px; }
 .an-cell > .an-tag { position: absolute; top: 10px; right: 10px; }
 .an-foot { margin-top: var(--s4); }
+.rp-chart svg { display: block; width: 100%; height: auto; }
+.rp-chart .mark { stroke: var(--faint); stroke-dasharray: 3 4; }
+.rp-chart .mark-label { font-size: 11px; fill: var(--muted); }
+.rp-key { display: inline-flex; gap: 14px; font-size: 12px; color: var(--muted); }
+.rp-key i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: 3px; background: var(--gain); }
+.rp-key i.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--action); vertical-align: 0; }
+.rp-key i.dash { background: none; border-top: 2px dashed var(--faint); height: 0; }
 .an-heat td, .an-heat th { padding: 7px 8px; }
 .an-heat td.an-hc { background: color-mix(in oklab, var(--c) var(--t), var(--surface)); font-weight: 500; border-bottom: 2px solid var(--surface); }
 .an-heat tr.live td:first-child { font-weight: 600; }
@@ -1411,6 +1418,53 @@ function renderLiveAnalytics(s) {
   return html;
 }
 
+// ---------- 5-year replay with the withdrawal rule (data/replay.json, built by sim/replay.py) ----------
+let replayData;
+async function loadReplay() {
+  replayData = null;
+  try { replayData = await (await fetch(`data/replay.json?t=${Date.now()}`)).json(); } catch { replayData = null; }
+  renderAnalytics();
+}
+function replayChart(r) {
+  const pts = r.points, n = pts.length, W = 900, H = 260, padL = 4, padR = 46, padT = 10, axis = 22;
+  const navs = pts.map((p) => p.nav), lo = Math.min(...navs) * 0.95, hi = Math.max(...navs) * 1.04;
+  const ly = (v) => Math.log(v), plotH = H - padT - axis;
+  const x = (i) => padL + (W - padL - padR) * i / (n - 1);
+  const y = (v) => padT + (1 - (ly(v) - ly(lo)) / (ly(hi) - ly(lo))) * plotH;
+  const marks = [];
+  for (let m = 100; m <= hi; m *= 1 + r.withdraw_every_pct / 100) if (m >= lo) marks.push(m);
+  const at = Object.fromEntries(pts.map((p, i) => [p.date, i]));
+  const years = pts.map((p, i) => [p.date.slice(0, 4), i]).filter(([y], i, a) => i && y !== a[i - 1][0]);
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Replay NAV on a log scale, with the withdrawal marks">
+    ${marks.map((m) => `<line class="mark" x1="0" x2="${W - padR + 4}" y1="${y(m)}" y2="${y(m)}"/><text class="mark-label" x="${W}" y="${y(m) + 4}" text-anchor="end">${num(m, m % 1 ? 1 : 0)}</text>`).join("")}
+    <path d="${navs.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("")}" fill="none" stroke="var(--gain)" stroke-width="2" stroke-linejoin="round"/>
+    ${r.withdrawals.map((w) => `<circle cx="${x(at[w.date])}" cy="${y(w.nav)}" r="5" fill="var(--action)" stroke="var(--surface)" stroke-width="2"><title>${fmtDate(w.date)}: ${inr(w.amount)} out at the ${num(w.mark, 1)} mark</title></circle>`).join("")}
+    <line class="grid" x1="0" x2="${W - padR + 4}" y1="${padT + plotH}" y2="${padT + plotH}"/>
+    ${years.map(([yr, i]) => `<text class="axis" x="${x(i)}" y="${H - 5}" text-anchor="middle">${yr}</text>`).join("")}
+  </svg>`;
+}
+function renderReplay(r) {
+  const s = r.summary, every = num(r.withdraw_every_pct, 0), share = num(r.withdraw_share_pct, 0);
+  const aumOn = Object.fromEntries(r.points.map((p) => [p.date, p.aum]));
+  return `<div class="card">
+    <div class="an-head"><div><h2>Five-year replay: the withdrawal rule</h2>
+      <p class="small muted">${inr(r.start_capital)} put in on ${fmtDate(r.from)}, run on the same rules every month to ${fmtDate(r.to)}, day by day on NSE's closing prices and the index list of each month, after charges.
+      Every time the NAV reaches a new mark (120, 144, 172.8: each ${every}% above the last), ${share}% of the capital at the last mark comes out, so ${share} of every ${every} points of gain are taken and the rest stays in. A rebound that doesn't reach the next mark doesn't count.</p></div>
+      <span class="rp-key"><span><i></i>NAV</span><span><i class="dash"></i>Marks</span><span><i class="dot"></i>Withdrawal</span></span></div>
+    <div class="an-mini">
+      <div><span class="label">NAV</span><strong>100 → ${num(s.nav, 1)}</strong><span class="an-note">${num(s.cagr, 1)}% a year; deepest fall ${pct(s.max_drawdown, 1)}</span></div>
+      <div><span class="label">Taken out</span><strong>${inr(s.withdrawn)}</strong><span class="an-note">in ${s.withdrawals} withdrawals; next at the ${num(s.next_mark, 1)} mark</span></div>
+      <div><span class="label">Account now</span><strong>${inr(s.value)}</strong><span class="an-note">${inr(s.without_withdrawals)} if nothing had come out; charges ${inr(s.charges)}</span></div>
+    </div>
+    <div class="rp-chart">${replayChart(r)}</div>
+    <h3 class="an-foot">Withdrawals</h3>
+    <div class="table-wrap"><table><thead><tr><th class="left">Date</th><th>Mark</th><th>NAV that day</th><th>Taken out</th><th>Account after</th></tr></thead><tbody>
+      ${r.withdrawals.map((w) => `<tr><td class="left">${fmtDate(w.date)}</td><td>${num(w.mark, 2)}</td><td>${num(w.nav, 2)}</td><td>${inr(w.amount)}</td><td>${inr(aumOn[w.date])}</td></tr>`).join("")}
+    </tbody></table></div>
+    <p class="small muted an-foot">Long gaps between withdrawals are the falls: from Sep 2024 the NAV fell ${num(-s.max_drawdown, 0)}% and took until Aug 2026 to reach the next mark, so nothing came out in between. A replay, not a record: renames, splits and bonuses are followed through NSE and Yahoo data, and a demerger counts as a fall.</p>
+  </div>`;
+}
+
 function renderBacktest(bt) {
   const live = `${state?.config?.lookback_months ?? 12}m / rank ${state?.config?.exit_rank ?? 30}`;
   const grid = bt.models.filter((m) => m.exit_rank && /-month$/.test(m.ranking));
@@ -1464,6 +1518,8 @@ function renderAnalytics() {
   const s = liveRecord();
   let html = s && s.length >= 3 ? renderLiveAnalytics(s)
     : `<div class="card"><h2>Since you went live</h2><p class="empty">The record starts after the first full trading day.</p></div>`;
+  if (replayData === undefined) loadReplay();
+  else if (replayData?.points?.length) html += renderReplay(replayData);
   if (analyticsData?.backtest?.models?.length) html += renderBacktest(analyticsData.backtest);
   else if (analyticsData) html += `<div class="card"><h2>Backtest</h2><p class="empty">The backtest results aren't on the server (backtest/models.csv).</p></div>`;
   root.innerHTML = html;
