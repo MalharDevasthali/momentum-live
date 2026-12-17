@@ -7,7 +7,6 @@
   "use strict";
   if (!document.body.classList.contains("public") || typeof window.api !== "function") return;
 
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const realApi = window.api;
   let scan = null;              // {data, rows} from the last scan/latest.json load
   let run = { stage: "idle" };  // what the bot's /api/state "run" would say
@@ -193,6 +192,24 @@
     scan = { data, rows: rank(data, new Set()) };
   }
 
+  // Under the Run scan button: when the NSE data the scan uses was taken. The button ranks that data; a fresh
+  // download happens only when the GitHub Scan workflow is run.
+  const dataTime = document.createElement("p");
+  dataTime.id = "scan-data-time";
+  dataTime.className = "small";
+  dataTime.style.margin = "8px 0 0";
+  document.getElementById("mode-note")?.before(dataTime);
+  function showDataTime() {
+    if (!scan) { dataTime.textContent = ""; return; }
+    const d = scan.data, at = new Date(d.price_time);
+    const when = at.toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+    const days = Math.floor((Date.now() - at.getTime()) / 86400000);
+    const age = days >= 1 ? ` (${days} day${days === 1 ? "" : "s"} old)` : "";
+    const source = d.price_source.startsWith("NSE") ? "NSE closing prices" : "NSE prices via Yahoo";
+    dataTime.innerHTML = `Scan data: <strong>${esc(when)}</strong>${age}, ${source}.`;
+    dataTime.title = `Scanned on GitHub at ${new Date(d.generated_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST. Run scan ranks this data; a new download happens when the Scan workflow is run on GitHub.`;
+  }
+
   function overlay(s) {           // the demo's run, ranking and paper orders, laid over the snapshot in data/state.json
     applyPaper(s);
     if (scan) {
@@ -202,6 +219,7 @@
       s.scan_asof = `${scan.data.asof}. ${scan.data.count} Nifty MidSmallcap 400 stocks on NSE data; prices: ${scan.data.price_source}, ${new Date(scan.data.price_time).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}`;
     }
     s.run = run;
+    showDataTime();
     return s;
   }
 
@@ -210,7 +228,6 @@
     refresh();
     await loadScan();
     const book = (await window.api("/api/state")).portfolio;
-    await sleep(900);
     const plan = makePlan(scan.rows, book, scan.data.rules);
     run = { stage: "awaiting_confirm", asof: scan.data.asof, plan, summary: summary(plan, scan.data.rules.num_stocks), orders: [] };
     document.querySelector('#tabs [data-tab="scan"]')?.click();
