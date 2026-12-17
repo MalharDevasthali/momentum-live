@@ -2,10 +2,8 @@
 # Runs only on GitHub; nothing here talks to the private bot or its server.
 name: Scan
 
+# No schedule: it runs only when started by hand (Actions > Scan > Run workflow).
 on:
-  schedule:
-    - cron: "*/15 3-10 * * 1-5"   # every 15 min, 08:30-16:15 IST, Mon-Fri (market hours plus a margin)
-    - cron: "30 13 * * *"         # 19:00 IST daily: NSE's official close (and any weekend special session)
   push:
     branches: [main]
     paths: [index.html]           # the daily snapshot replaced the page: put the Run scan button back
