@@ -171,6 +171,7 @@ def main():
                                     unrealized=totals["unrealized"], today=totals["today"],
                                     total=totals["total"], cagr=portfolio["cagr"])
     state["published_at"] = now.isoformat()
+    state["prices_asof"] = day.isoformat()  # the page labels the day's move with this date until today's close
 
     nav.update(today=day.isoformat(), today_flow=0.0, today_trading=False)
     bench["last"] = None
