@@ -1,0 +1,42 @@
+# Daily demo update: reprice the demo holdings at NSE's official close and add the day's NAV point.
+# Runs on GitHub only, every weekday evening after NSE posts its bhavcopy (19:30 IST, again at 22:00 IST in
+# case NSE is late), and can be started by hand: Actions > Daily > Run workflow. Nothing outside this repo
+# and NSE's public files is involved. On a holiday, or once the day is done, it changes nothing.
+name: Daily
+
+on:
+  schedule:
+    - cron: "0 14 * * 1-5"   # 19:30 IST
+    - cron: "30 16 * * 1-5"  # 22:00 IST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Reprice
+        run: python scanner/daily.py
+
+      - name: Publish
+        run: |
+          git config user.name "Momentum 20 daily"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/state.json data/nav.json data/analytics.json
+          if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
+          git commit -q -m "Demo close $(TZ=Asia/Kolkata date '+%Y-%m-%d')"
+          git pull -q --rebase origin main
+          git push -q origin HEAD:main

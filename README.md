@@ -12,7 +12,7 @@ Nifty MidSmallcap 400 by 12-month return, holds the strongest 20 stocks and sell
 
 | Tab | What it shows |
 |---|---|
-| Portfolio | The demo holdings, NAV and returns, frozen at the last snapshot. |
+| Portfolio | The demo holdings, NAV and returns, repriced at NSE's close every trading evening. |
 | Scan | This month's ranking. **Run scan** ranks the stocks in your browser from `scan/latest.json`. |
 | Analytics | The demo's record, the **five-year replay**, and the 9-model backtest (Feb 2017 to Oct 2026). |
 
@@ -55,16 +55,23 @@ python sim/replay.py      # writes data/replay.json
 ## The scan
 
 `scanner/scan.py` ranks the index from NSE data and writes `scan/latest.json`. It runs only when started by
-hand on GitHub: **Actions → Scan → Run workflow**. Nothing here runs on a schedule, and nothing talks to the
-private bot or its server.
+hand on GitHub: **Actions → Scan → Run workflow**.
+
+## Daily update
+
+`scanner/daily.py` reprices the demo holdings at NSE's official close each trading evening (GitHub Actions,
+`.github/workflows/daily.yml`, 19:30 IST with a retry at 22:00). It adds the day's NAV point and index close and
+updates prices, P&L, today's move, CAGR and XIRR. The holdings themselves change only after a rebalance. Nothing
+here talks to Kite, the private bot or its server.
 
 ## Files
 
 ```
 index.html            the page
-data/*.json           the demo snapshot and data/replay.json
+data/*.json           the demo book (repriced daily) and data/replay.json
 scan/                 the scan result and the in-browser ranking
 scanner/scan.py       the scan (GitHub Actions)
+scanner/daily.py      the daily repricing at NSE's close (GitHub Actions)
 sim/replay.py         the five-year replay
 sim/membership.csv    the index list month by month, 2016 onwards
 ```
