@@ -253,6 +253,27 @@
     return {};
   }
 
+  // Top up / Reinvest preview, as the bot's /api/topup: new money + leftover cash split equally across every stock
+  // held, whole shares at the book's latest prices, Zerodha's buy charges estimated.
+  async function demoTopup(body) {
+    const p = (await window.api("/api/state")).portfolio;
+    const fresh = body?.reinvest ? 0 : Math.max(0, Number(body?.amount) || 0);
+    const leftover = Math.max(0, p.leftover || 0), amount = fresh + leftover;
+    const rows = p.rows.filter((r) => r.ltp), missing = p.rows.filter((r) => !r.ltp).map((r) => r.symbol);
+    const slice = rows.length ? amount / rows.length : 0;
+    const buys = [], skipped = [];
+    for (const r of rows) {
+      const qty = Math.floor(slice / r.ltp);
+      if (qty < 1) { skipped.push(r.symbol); continue; }
+      buys.push({ symbol: r.symbol, qty, price: r.ltp, amount: r2(qty * r.ltp) });
+    }
+    if (!buys.length) throw new Error("Not enough money for one share of any stock held.");
+    const buy_total = r2(buys.reduce((t, o) => t + o.amount, 0));
+    const fees = r2(buys.reduce((t, o) => t + charges("BUY", o.amount), 0));
+    return { new_money: fresh, leftover_used: leftover, amount, buys, buy_total, charges: fees, left: r2(amount - buy_total - fees),
+      missing, skipped, paper: false, blocked: null };
+  }
+
   window.api = async (path, body) => {
     if (body === undefined) {
       const data = await realApi(path);
@@ -264,6 +285,8 @@
       return demoConfirm();
     }
     if (path === "/api/cancel") { run = { stage: "idle" }; return {}; }
+    if (path === "/api/topup") return demoTopup(body);
+    if (path === "/api/topup/cancel") return {};
     throw new Error("This is a demo account: that action is only on the live bot.");
   };
 
@@ -310,19 +333,32 @@
     toast.timer = setTimeout(() => { box.style.opacity = "0"; }, 3500);
   }
   if (!ORDERS) {
-    document.getElementById("confirm-btn")?.addEventListener("click", () => setTimeout(() => {
-      const label = document.getElementById("place-understand")?.parentElement;
-      if (label) label.classList.add("hidden");
-      document.getElementById("place-go").disabled = false;
-    }));
-    // New money: the form works (chips, amounts), but Set for rebalance / Top up / Reinvest / Reset only toast.
+    // New money: the form works (chips, amounts) and Top up / Reinvest open their pop-up; Set for rebalance,
+    // Reset and the pop-ups' Place buttons only toast.
     const noMoney = (event) => {
       event.preventDefault();
       event.stopImmediatePropagation();
       toast("Demo only: money isn't added and nothing is bought here.");
     };
     document.getElementById("cash-form")?.addEventListener("submit", noMoney, true);
-    for (const id of ["topup-btn", "reinvest-btn", "cash-reset"]) document.getElementById(id)?.addEventListener("click", noMoney, true);
+    document.getElementById("cash-reset")?.addEventListener("click", noMoney, true);
+    document.getElementById("topup-go")?.addEventListener("click", (event) => {
+      event.stopImmediatePropagation();
+      document.getElementById("topup-dialog")?.close();
+      toast("Demo only: money isn't added and nothing is bought here.");
+    }, true);
+    // Each pop-up opens without the "real orders on Kite" tick box, its Place button ready.
+    for (const [dialog, tick, go] of [["place-dialog", "place-understand", "place-go"], ["topup-dialog", "topup-understand", "topup-go"]]) {
+      const box = document.getElementById(dialog);
+      if (!box) continue;
+      new MutationObserver(() => {
+        if (!box.open) return;
+        document.getElementById(tick)?.parentElement.classList.add("hidden");
+        document.getElementById(go).disabled = false;
+      }).observe(box, { attributes: true, attributeFilter: ["open"] });
+    }
+    const topupTitle = document.getElementById("topup-go");
+    if (topupTitle) topupTitle.textContent = "Place demo buys";
     document.getElementById("place-go")?.addEventListener("click", (event) => {
       event.stopImmediatePropagation();
       document.getElementById("place-dialog")?.close();
