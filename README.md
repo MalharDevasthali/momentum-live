@@ -28,16 +28,17 @@ A rebound from a low that doesn't reach the next mark doesn't count, and withdra
 
 | | |
 |---|---|
-| NAV | 100 → 314.6, 25.5% a year |
-| Deepest fall | −37% (Sep 2024 to Mar 2025) |
+| NAV | 100 → 308.2, 25.0% a year |
+| Deepest fall | −35% (Oct 2024 to Mar 2025) |
 | Withdrawals | 6, ₹30.7 lakh in all |
-| Account today | ₹1.71 crore (₹2.20 crore if nothing had come out) |
+| Account today | ₹1.67 crore (₹2.16 crore if nothing had come out) |
 
 How it's built (`sim/replay.py`, standard library only):
 
 - **Prices:** NSE daily bhavcopies (old format before 8 Jul 2024, the new one after). A renamed stock is followed
-  through its ISIN. An overnight drop of 15% or more is checked against Yahoo's split record; splits and
-  bonuses are put on today's share count, other drops are left as real falls (so a demerger counts as a fall).
+  through its ISIN. Splits, bonuses and demergers come from NSE's own corporate-action records (exact
+  split/bonus ratios; a demerger at the ex-date's pre-open price over the previous close), and older prices are
+  put on today's terms. Dividends aren't adjusted; any other fall is a real fall.
 - **Universe:** the index list as it was each month (`sim/membership.csv`, rebuilt from NSE's index change
   notices), so stocks that later left the index or stopped trading are included.
 - **Rules:** price ≥ ₹10 and average daily traded value over 6 months ≥ ₹2 crore; buy the top 20 at

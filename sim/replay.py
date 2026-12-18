@@ -18,9 +18,12 @@ What it replays
             Rs 1 lakh has grown to Rs 1.2 lakh. Leftover cash pays first, then an equal slice of every holding is
             sold. A rebound that doesn't reach the next mark never counts. Withdrawals don't move the NAV.
 
-Data: NSE daily bhavcopies (close, volume, ISIN). A renamed stock is followed through its ISIN. A split or bonus
-shows as an overnight drop of 15% or more; Yahoo's split record says which drops were splits (scanner/scan.py's
-check), and prices are put on today's share count. A stock that stops trading is sold at its last close.
+Data: NSE daily bhavcopies (close, volume, ISIN). A renamed stock is followed through its ISIN. Splits, bonuses and
+demergers come from NSE's own corporate-action records (scanner/scan.py's corporate_actions: exact split/bonus
+ratios; a demerger at the ex-date's pre-open price over the previous close), and prices are put on today's
+terms. Dividends aren't adjusted. A stock that stops trading is sold at its last close.
+
+    python sim/replay.py --from 2017-01 --out .cache/replay_2017.json   # a longer run, e.g. for the top-up study
 Standard library only.
 """
 import csv
@@ -36,7 +39,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scanner"))
-import scan  # noqa: E402  fetch(), corporate_factor(), add_months()
+import scan  # noqa: E402  fetch(), corporate_actions(), add_months()
 
 CACHE = ROOT / ".cache" / "bhav-history"
 MEMBERSHIP = ROOT / "sim" / "membership.csv"
@@ -104,6 +107,13 @@ def load_membership():
 
 
 def main():
+    global FIRST_MONTH, OUT
+    args = sys.argv[1:]
+    if "--from" in args:
+        FIRST_MONTH = tuple(int(x) for x in args[args.index("--from") + 1].split("-"))
+    if "--out" in args:
+        OUT = Path(args[args.index("--out") + 1]).resolve()
+    scan.CACHE = CACHE  # NSE's corporate-action files live with the long bhavcopy history
     today = datetime.now(IST).date()
     CACHE.mkdir(parents=True, exist_ok=True)
     start_day = date(*FIRST_MONTH, 1)
@@ -138,12 +148,13 @@ def main():
         for s, (close, value, _) in books[d].items():
             e = latest(s)
             entity_of[(i, s)] = e
-            row = series.setdefault(e, {"days": [], "close": [], "value": []})
+            row = series.setdefault(e, {"days": [], "close": [], "value": [], "sym": []})
             if row["days"] and row["days"][-1] == i:
                 continue
             row["days"].append(i)
             row["close"].append(close)
             row["value"].append(value)
+            row["sym"].append(s)
 
     members = load_membership()
 
@@ -164,23 +175,22 @@ def main():
     for i in range(first_run, len(trading)):
         if i == len(trading) - 1 or trading[i + 1].month != trading[i].month:
             wanted |= index_on(("MSC400", "N50", "NN50"), i)
+    actions = scan.corporate_actions(trading[0], trading[-1], today, print)  # NSE's own records
+    by_symbol = scan.actions_by_symbol(actions)
     adj = {}  # entity -> adjusted closes (today's share count)
     splits_found = 0
     for e in sorted(wanted):
         row = series[e]
         close = row["close"]
         factor, out = 1.0, [0.0] * len(close)
+        found, _ = scan.match_actions([trading[i] for i in row["days"]], close, row["sym"], by_symbol)
         for k in range(len(close) - 1, -1, -1):
             out[k] = close[k] * factor
-            if k and close[k - 1] > 0:
-                ratio = close[k] / close[k - 1]
-                if ratio < 0.85:
-                    f = scan.corporate_factor(e, ratio, trading[row["days"][k]], trading[0], trading[-1])
-                    if f:
-                        factor *= f
-                        splits_found += 1
+            if k in found:
+                factor *= found[k][0]
+                splits_found += 1
         adj[e] = out
-    print(f"{len(wanted)} companies in the indices over the period; {splits_found} splits/bonuses adjusted.")
+    print(f"{len(wanted)} companies in the indices over the period; {splits_found} splits/bonuses/demergers adjusted (NSE records).")
 
     def bar(e, i):
         """(raw close, adjusted close) on day i, or None if it didn't trade."""
