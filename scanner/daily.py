@@ -3,7 +3,7 @@
 Runs in GitHub Actions (.github/workflows/daily.yml). The holdings themselves (stocks, share quantities, leftover
 cash) are the ones in data/state.json; this only moves their prices.
 
-  market hours   Yahoo Finance's NSE quotes (every 10 minutes): prices, values, P&L, today's move against the
+  market hours   Yahoo Finance's NSE quotes (every 5 minutes): prices, values, P&L, today's move against the
                  last NSE close, CAGR, XIRR, and today's live NAV point (the page adds it from state.json's AUM)
   evening        NSE's official close (bhavcopy, from 18:00 IST): the day's NAV point and index close are saved
                  from it, and each stock's NSE close is checked against Yahoo's last price for the day

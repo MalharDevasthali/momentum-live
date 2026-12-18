@@ -1,12 +1,12 @@
 # Demo prices: keep the demo book priced like the live page (scanner/daily.py).
-# Market hours, every 15 minutes: Yahoo's NSE quotes. Evening (19:30 IST, again at 22:00 in case NSE is late):
+# Market hours, every 5 minutes: Yahoo's NSE quotes. Evening (19:30 IST, again at 22:00 in case NSE is late):
 # NSE's official close, saved as the day's NAV point and checked against Yahoo's last prices.
 # Can be started by hand too: Actions > Daily > Run workflow. Only GitHub, Yahoo and NSE's public files are used.
 name: Daily
 
 on:
   schedule:
-    - cron: "*/15 3-10 * * 1-5"  # 08:30-16:15 IST; the script prices only 09:15-15:45
+    - cron: "*/5 3-10 * * 1-5"   # 08:30-16:25 IST; the script prices only 09:15-15:45
     - cron: "0 14 * * 1-5"       # 19:30 IST: NSE close
     - cron: "30 16 * * 1-5"      # 22:00 IST: NSE close, if it was late
   workflow_dispatch:

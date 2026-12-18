@@ -60,7 +60,7 @@ hand on GitHub: **Actions → Scan → Run workflow**.
 ## Daily update
 
 `scanner/daily.py` (GitHub Actions, `.github/workflows/daily.yml`) keeps the demo book priced like the live page:
-during market hours every 15 minutes from Yahoo Finance's NSE quotes, and each evening from NSE's official close,
+during market hours every 5 minutes from Yahoo Finance's NSE quotes, and each evening from NSE's official close,
 which saves the day's NAV point and index close and is checked against Yahoo's last prices. It updates prices,
 P&L, today's move, CAGR and XIRR. The holdings themselves change only after a rebalance. Nothing here talks to
 Kite, the private bot or its server.
