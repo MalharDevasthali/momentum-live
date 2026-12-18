@@ -29,7 +29,23 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Fetch the holdings feed
+        # The private momentum-holdings repo (the live book, written by the bot's server), with a read-only deploy key.
+        env:
+          HOLDINGS_SSH_KEY: ${{ secrets.HOLDINGS_SSH_KEY }}
+        run: |
+          if [ -z "$HOLDINGS_SSH_KEY" ]; then echo "No HOLDINGS_SSH_KEY secret: the demo keeps its holdings."; exit 0; fi
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$HOLDINGS_SSH_KEY" > ~/.ssh/holdings && chmod 600 ~/.ssh/holdings
+          ssh-keyscan -q github.com >> ~/.ssh/known_hosts
+          GIT_SSH_COMMAND="ssh -i ~/.ssh/holdings -o IdentitiesOnly=yes" \
+            git clone -q --depth 1 git@github.com:MalharDevasthali/momentum-holdings.git .cache/feed \
+            || echo "Couldn't fetch the holdings feed; the demo keeps its holdings."
+          rm -f ~/.ssh/holdings
+
       - name: Reprice
+        env:
+          PUBLIC_SCALE: ${{ secrets.PUBLIC_SCALE }}
         run: python scanner/daily.py
 
       - name: Publish
