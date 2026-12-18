@@ -8,6 +8,9 @@
   if (!document.body.classList.contains("public") || typeof window.api !== "function") return;
 
   const realApi = window.api;
+  // View-only: anyone can Run scan and see the trades the bot would make, but nobody can place demo orders here
+  // (orders a visitor placed before are ignored). Set to true to bring Place orders back.
+  const ORDERS = false;
   let scan = null;              // {data, rows} from the last scan/latest.json load
   let run = { stage: "idle" };  // what the bot's /api/state "run" would say
 
@@ -108,7 +111,7 @@
   // ---- paper book: demo orders saved in this browser, replayed over the demo book in data/state.json ----
 
   const STORE = "m20-demo-orders-v1";
-  const loadOrders = () => { try { return JSON.parse(localStorage.getItem(STORE)) || []; } catch { return []; } };
+  const loadOrders = () => { if (!ORDERS) return []; try { return JSON.parse(localStorage.getItem(STORE)) || []; } catch { return []; } };
   const saveOrders = (orders) => { try { localStorage.setItem(STORE, JSON.stringify(orders)); } catch {} };
   const r2 = (v) => Math.round(v * 100) / 100;
   const stamp = (d = new Date()) => {
@@ -256,7 +259,10 @@
       return path === "/api/state" ? overlay(data) : data;
     }
     if (path === "/api/scan") return demoScan();
-    if (path === "/api/confirm") return demoConfirm();
+    if (path === "/api/confirm") {
+      if (!ORDERS) throw new Error("This demo is view-only: orders can't be placed here.");
+      return demoConfirm();
+    }
     if (path === "/api/cancel") { run = { stage: "idle" }; return {}; }
     throw new Error("This is a demo account: that action is only on the live bot.");
   };
@@ -267,6 +273,13 @@
   window.renderRun = function (r) {
     realRenderRun.call(this, r);
     const note = document.getElementById("mode-note");
+    if (!ORDERS) {
+      document.getElementById("confirm-btn")?.classList.add("hidden");
+      if (note) note.textContent = r.stage === "awaiting_confirm"
+        ? "These are the trades the bot would make on this month's ranking. View-only demo: orders can't be placed here."
+        : "Run scan ranks the Nifty MidSmallcap 400 on NSE data and shows the trades the bot would make. View-only demo: orders can't be placed here.";
+      return;
+    }
     if (note) note.textContent = r.stage === "awaiting_confirm"
       ? "Review the trades on the Scan tab, then press Place orders. Demo account: orders are recorded here at the scan prices, never sent to a broker."
       : r.stage === "done"
@@ -277,9 +290,10 @@
   window.renderPortfolio = function (...args) {
     realRenderPortfolio.apply(this, args);
     const check = document.getElementById("kite-check");
-    if (check) { check.textContent = "Demo account: paper holdings at the latest scan prices, not linked to any broker."; check.className = "small muted book-note"; }
+    if (check) { check.textContent = "Demo account: priced from Yahoo in market hours and NSE's close after; not linked to any broker."; check.className = "small muted book-note"; }
   };
   try { STAGES.done = "Demo orders recorded"; SOURCES.demo = "demo order"; } catch {}  // page constants
+  if (!ORDERS) try { STAGES.awaiting_confirm = "Scan ready (view-only)"; } catch {}
 
   const dialog = document.getElementById("place-dialog");
   if (dialog) {
@@ -297,6 +311,7 @@
     <p class="small muted">Orders placed on this demo account, filled at the scan price. They're saved in this browser only. Undo takes an order out and the book is worked out again without it.</p>
     <div class="table-wrap" id="demo-orders"></div>`;
   if (kiteCard) { kiteCard.classList.add("hidden"); kiteCard.before(card); } else document.getElementById("tab-orders")?.prepend(card);
+  if (!ORDERS) card.classList.add("hidden");
 
   function renderDemoOrders() {
     const orders = loadOrders();
