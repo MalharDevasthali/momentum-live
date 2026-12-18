@@ -8,8 +8,8 @@
   if (!document.body.classList.contains("public") || typeof window.api !== "function") return;
 
   const realApi = window.api;
-  // View-only: anyone can Run scan and see the trades the bot would make, but nobody can place demo orders here
-  // (orders a visitor placed before are ignored). Set to true to bring Place orders back.
+  // View-only: anyone can Run scan, see the trades and open the Place orders pop-up, but its button only shows a
+  // "demo only" toast; nothing is recorded (orders a visitor placed before are ignored). true brings them back.
   const ORDERS = false;
   let scan = null;              // {data, rows} from the last scan/latest.json load
   let run = { stage: "idle" };  // what the bot's /api/state "run" would say
@@ -274,10 +274,9 @@
     realRenderRun.call(this, r);
     const note = document.getElementById("mode-note");
     if (!ORDERS) {
-      document.getElementById("confirm-btn")?.classList.add("hidden");
       if (note) note.textContent = r.stage === "awaiting_confirm"
-        ? "These are the trades the bot would make on this month's ranking. View-only demo: orders can't be placed here."
-        : "Run scan ranks the Nifty MidSmallcap 400 on NSE data and shows the trades the bot would make. View-only demo: orders can't be placed here.";
+        ? "Review the trades on the Scan tab; Place orders shows them in full. Demo only: no orders are placed."
+        : "Run scan ranks the Nifty MidSmallcap 400 on NSE data and prepares this month's trades. Demo only: no orders are placed.";
       return;
     }
     if (note) note.textContent = r.stage === "awaiting_confirm"
@@ -293,7 +292,35 @@
     if (check) { check.textContent = "Demo account: priced from Yahoo in market hours and NSE's close after; not linked to any broker."; check.className = "small muted book-note"; }
   };
   try { STAGES.done = "Demo orders recorded"; SOURCES.demo = "demo order"; } catch {}  // page constants
-  if (!ORDERS) try { STAGES.awaiting_confirm = "Scan ready (view-only)"; } catch {}
+  // The pop-up stays; its Place button only says this is a demo (no tick box needed, nothing is placed).
+  function toast(text) {
+    let box = document.getElementById("demo-toast");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "demo-toast";
+      box.setAttribute("role", "status");
+      box.style.cssText = "position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:1000;padding:12px 18px;"
+        + "border-radius:10px;background:var(--surface,#1b1f27);color:var(--text,#e8eaed);border:1px solid var(--rule,#333);"
+        + "box-shadow:0 6px 24px rgba(0,0,0,.35);font-size:14px;transition:opacity .3s;max-width:90vw;text-align:center";
+      document.body.append(box);
+    }
+    box.textContent = text;
+    box.style.opacity = "1";
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => { box.style.opacity = "0"; }, 3500);
+  }
+  if (!ORDERS) {
+    document.getElementById("confirm-btn")?.addEventListener("click", () => setTimeout(() => {
+      const label = document.getElementById("place-understand")?.parentElement;
+      if (label) label.classList.add("hidden");
+      document.getElementById("place-go").disabled = false;
+    }));
+    document.getElementById("place-go")?.addEventListener("click", (event) => {
+      event.stopImmediatePropagation();
+      document.getElementById("place-dialog")?.close();
+      toast("Demo only: orders aren't placed here.");
+    }, true);
+  }
 
   const dialog = document.getElementById("place-dialog");
   if (dialog) {
