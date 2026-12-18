@@ -315,6 +315,14 @@
       if (label) label.classList.add("hidden");
       document.getElementById("place-go").disabled = false;
     }));
+    // New money: the form works (chips, amounts), but Set for rebalance / Top up / Reinvest / Reset only toast.
+    const noMoney = (event) => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      toast("Demo only: money isn't added and nothing is bought here.");
+    };
+    document.getElementById("cash-form")?.addEventListener("submit", noMoney, true);
+    for (const id of ["topup-btn", "reinvest-btn", "cash-reset"]) document.getElementById(id)?.addEventListener("click", noMoney, true);
     document.getElementById("place-go")?.addEventListener("click", (event) => {
       event.stopImmediatePropagation();
       document.getElementById("place-dialog")?.close();
