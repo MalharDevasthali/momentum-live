@@ -680,13 +680,9 @@ function renderPortfolio(p, c) {
     return `<div class="fig" title="${title}"><span class="label">${label}</span><strong class="${tone}">${v == null ? "—" : signed(v)}</strong><span class="fig-pct ${tone}">${share || "&nbsp;"}</span></div>`;
   };
   const plainFig = (label, v, note, title = "") => `<div class="fig" title="${title}"><span class="label">${label}</span><strong>${inr(v)}</strong><span class="fig-pct muted">${note}</span></div>`;
-  // The public copy is priced at NSE's last close: until today's is out, name that day instead of "Today".
-  const pricesAsof = PUBLIC && state.prices_asof;
-  const istToday = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-  const dayLabel = pricesAsof && pricesAsof !== istToday ? shortDate(pricesAsof) : "Today";
   $("book-figures").innerHTML = `
     <div class="fig-group"><span class="group-label">Profit and loss</span><div class="fig-row" style="--n:4">
-      ${pnlFig(dayLabel, c.today, p.value - c.today, dayLabel === "Today" ? "Today's move in the holdings" : `The move on ${dayLabel}, the last NSE close; today's comes after the evening's update`)}
+      ${pnlFig("Today", c.today, p.value - c.today, "Today's move in the holdings")}
       ${pnlFig("Unrealized", c.unrealized, c.invested, "Shares still held, price move only")}
       ${pnlFig("Realized", c.booked, c.booked_cost, "Shares sold, price move only")}
       ${pnlFig("Combined", c.booked + c.unrealized, netAdded, "Realized + Unrealized, before charges, as a % of the money you put in (rebalances reuse that money, so they don't add to it)")}

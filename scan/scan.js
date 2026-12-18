@@ -154,19 +154,23 @@
       else run.buys.push({ symbol: o.symbol, qty: o.qty, price: o.price, rank: o.rank });
     }
 
-    // Latest prices and ranks from the scan.
+    // Prices: the book's own (data/state.json, kept live by .github/workflows/daily.yml: Yahoo in market hours,
+    // NSE's close after) unless the scan's are newer; ranks from the scan.
     const by = scan ? Object.fromEntries(scan.rows.map((x) => [x.symbol, x])) : {};
     const raw = scan ? Object.fromEntries(scan.data.rows.map((x) => [x.symbol, x])) : {};
-    const asof = scan?.data.asof;
-    let value = 0, invested = 0, unrealized = 0, today = scan ? 0 : c.today;
+    const book = Object.fromEntries(s.portfolio.rows.map((r) => [r.symbol, r.ltp]));
+    const useScan = !!scan && new Date(scan.data.price_time) > new Date(s.published_at || 0);
+    const asof = useScan ? scan.data.asof : s.prices_day;
+    const base = s.day_base || {};
+    let value = 0, invested = 0, unrealized = 0, today = orders.length || useScan ? 0 : c.today;
     p.rows = Object.values(pos).map((h) => {
       const row = by[h.symbol];
-      const ltp = row?.price ?? h.ltp ?? h.avg_price;
+      const ltp = (useScan ? row?.price ?? book[h.symbol] : book[h.symbol] ?? row?.price) ?? h.ltp ?? h.avg_price;
       if (row) h.rank = row.rank;
       h.ltp = ltp; h.value = r2(h.qty * ltp); h.pnl_pct = (ltp / h.avg_price - 1) * 100;
       value += h.qty * ltp; invested += h.qty * h.avg_price; unrealized += h.qty * (ltp - h.avg_price);
-      if (scan) {
-        const before = h.entry_date === asof ? h.avg_price : raw[h.symbol]?.prev_close ?? ltp;
+      if (orders.length || useScan) {
+        const before = h.entry_date === asof ? h.avg_price : (useScan ? raw[h.symbol]?.prev_close : base[h.symbol]) ?? ltp;
         today += h.qty * (ltp - before);
       }
       return h;

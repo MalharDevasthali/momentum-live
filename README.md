@@ -12,7 +12,7 @@ Nifty MidSmallcap 400 by 12-month return, holds the strongest 20 stocks and sell
 
 | Tab | What it shows |
 |---|---|
-| Portfolio | The demo holdings, NAV and returns, repriced at NSE's close every trading evening. |
+| Portfolio | The demo holdings, NAV and returns, at live prices in market hours and NSE's close after. |
 | Scan | This month's ranking. **Run scan** ranks the stocks in your browser from `scan/latest.json`. |
 | Analytics | The demo's record, the **five-year replay**, and the 9-model backtest (Feb 2017 to Oct 2026). |
 
@@ -59,10 +59,11 @@ hand on GitHub: **Actions → Scan → Run workflow**.
 
 ## Daily update
 
-`scanner/daily.py` reprices the demo holdings at NSE's official close each trading evening (GitHub Actions,
-`.github/workflows/daily.yml`, 19:30 IST with a retry at 22:00). It adds the day's NAV point and index close and
-updates prices, P&L, today's move, CAGR and XIRR. The holdings themselves change only after a rebalance. Nothing
-here talks to Kite, the private bot or its server.
+`scanner/daily.py` (GitHub Actions, `.github/workflows/daily.yml`) keeps the demo book priced like the live page:
+during market hours every 15 minutes from Yahoo Finance's NSE quotes, and each evening from NSE's official close,
+which saves the day's NAV point and index close and is checked against Yahoo's last prices. It updates prices,
+P&L, today's move, CAGR and XIRR. The holdings themselves change only after a rebalance. Nothing here talks to
+Kite, the private bot or its server.
 
 ## Files
 
@@ -71,7 +72,7 @@ index.html            the page
 data/*.json           the demo book (repriced daily) and data/replay.json
 scan/                 the scan result and the in-browser ranking
 scanner/scan.py       the scan (GitHub Actions)
-scanner/daily.py      the daily repricing at NSE's close (GitHub Actions)
+scanner/daily.py      live prices (Yahoo) and the day's NSE close (GitHub Actions)
 sim/replay.py         the five-year replay
 sim/membership.csv    the index list month by month, 2016 onwards
 ```

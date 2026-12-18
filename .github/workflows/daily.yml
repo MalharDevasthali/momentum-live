@@ -1,13 +1,14 @@
-# Daily demo update: reprice the demo holdings at NSE's official close and add the day's NAV point.
-# Runs on GitHub only, every weekday evening after NSE posts its bhavcopy (19:30 IST, again at 22:00 IST in
-# case NSE is late), and can be started by hand: Actions > Daily > Run workflow. Nothing outside this repo
-# and NSE's public files is involved. On a holiday, or once the day is done, it changes nothing.
+# Demo prices: keep the demo book priced like the live page (scanner/daily.py).
+# Market hours, every 15 minutes: Yahoo's NSE quotes. Evening (19:30 IST, again at 22:00 in case NSE is late):
+# NSE's official close, saved as the day's NAV point and checked against Yahoo's last prices.
+# Can be started by hand too: Actions > Daily > Run workflow. Only GitHub, Yahoo and NSE's public files are used.
 name: Daily
 
 on:
   schedule:
-    - cron: "0 14 * * 1-5"   # 19:30 IST
-    - cron: "30 16 * * 1-5"  # 22:00 IST
+    - cron: "*/15 3-10 * * 1-5"  # 08:30-16:15 IST; the script prices only 09:15-15:45
+    - cron: "0 14 * * 1-5"       # 19:30 IST: NSE close
+    - cron: "30 16 * * 1-5"      # 22:00 IST: NSE close, if it was late
   workflow_dispatch:
 
 permissions:
@@ -37,6 +38,6 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add data/state.json data/nav.json data/analytics.json
           if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
-          git commit -q -m "Demo close $(TZ=Asia/Kolkata date '+%Y-%m-%d')"
+          git commit -q -m "Demo prices $(TZ=Asia/Kolkata date '+%Y-%m-%d %H:%M') IST"
           git pull -q --rebase origin main
           git push -q origin HEAD:main
