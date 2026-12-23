@@ -14,7 +14,7 @@ Nifty MidSmallcap 400 by 12-month return, holds the strongest 20 stocks and sell
 |---|---|
 | Portfolio | The demo holdings, NAV and returns, at live prices in market hours and NSE's close after. |
 | Scan | This month's ranking. **Run scan** ranks the stocks in your browser from `scan/latest.json`. |
-| Analytics | The demo's record, the **five-year replay**, and the 9-model backtest (Feb 2017 to Oct 2026). |
+| Analytics | The demo's record, the **five-year replay**, the 9-model backtest (Feb 2017 to Oct 2026), and its worst falls. |
 
 ## Five-year replay
 

@@ -261,6 +261,7 @@ dialog label.check { display: flex; gap: 8px; align-items: flex-start; margin-to
 .an-cell.live { outline: 2px solid var(--action); outline-offset: 1px; }
 .an-cell > .an-tag { position: absolute; top: 10px; right: 10px; }
 .an-foot { margin-top: var(--s4); }
+.an-conclude { margin: var(--s4) 0 0; padding: 12px 14px; border-radius: 10px; background: var(--sunk); font-size: 14px; }
 .rp-chart svg { display: block; width: 100%; height: auto; }
 .rp-chart .mark { stroke: var(--faint); stroke-dasharray: 3 4; }
 .rp-chart .mark-label { font-size: 11px; fill: var(--muted); }
@@ -1514,6 +1515,25 @@ function renderBacktest(bt) {
   </div>`;
 }
 
+function renderBacktestFalls(f) {
+  const months = (a, b) => {
+    const n = Math.round((new Date(b) - new Date(a)) / (30.44 * 864e5));
+    return n >= 12 ? `${Math.floor(n / 12)}y ${n % 12}m` : `${n}m`;
+  };
+  const mon = (iso) => fmtDate(iso, { month: "short", year: "numeric" });
+  const worst = f.falls[0];
+  return `<div class="card">
+    <div class="an-head"><div><h2>Backtest: worst falls</h2>
+      <p class="small muted">The live model (${esc(f.model.replace(" / rank ", ", exit "))}) day by day, ${mon(f.from)} to ${mon(f.to)}: NAV 100 → ${f.nav_end.toFixed(0)}, ${f.cagr.toFixed(1)}% a year. Every fall of 15% or more from a high to the low after it. The year-by-year table only compares 31 Dec with 31 Dec, so a fall that starts and recovers between those dates doesn't show there.</p></div></div>
+    <div class="table-wrap"><table><thead><tr><th class="left">High</th><th class="left">Low</th><th>Fall</th><th>Falling for</th><th class="left">Back above the high</th><th>Underwater for</th></tr></thead><tbody>
+      ${f.falls.map((x) => `<tr><td class="left">${fmtDate(x.peak_date)}</td><td class="left">${fmtDate(x.low_date)}</td>
+        <td>${pct(x.depth)}</td><td>${months(x.peak_date, x.low_date)}</td>
+        <td class="left">${x.back_date ? fmtDate(x.back_date) : "Not yet"}</td><td>${months(x.peak_date, x.back_date || f.to)}</td></tr>`).join("")}
+    </tbody></table></div>
+    ${worst ? `<p class="an-conclude"><b>Worst fall: ${pct(worst.depth)}</b> (${mon(worst.peak_date)} to ${mon(worst.low_date)}). The worst calendar year was much milder, which is why the yearly table alone understates the risk.</p>` : ""}
+  </div>`;
+}
+
 function renderAnalytics() {
   const root = $("analytics");
   if (!root || !analyticsOpen()) return;
@@ -1525,6 +1545,7 @@ function renderAnalytics() {
   else if (replayData?.points?.length) html += renderReplay(replayData);
   if (analyticsData?.backtest?.models?.length) html += renderBacktest(analyticsData.backtest);
   else if (analyticsData) html += `<div class="card"><h2>Backtest</h2><p class="empty">The backtest results aren't on the server (backtest/models.csv).</p></div>`;
+  if (analyticsData?.backtest?.falls?.falls?.length) html += renderBacktestFalls(analyticsData.backtest.falls);
   root.innerHTML = html;
   vsZoom = null;
   if ($("vs-chart")) {
