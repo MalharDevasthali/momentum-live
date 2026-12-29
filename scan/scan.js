@@ -74,16 +74,8 @@
       if (qty > 0) buys.push({ symbol: row.symbol, qty, price: row.price, amount: qty * row.price, rank: row.rank, reason: `rank ${row.rank}` });
     }
     const plan = { aum, holdings_value, cash, target, sells, trims: [], buys, withdrawal: 0, kept, graduates: [],
-      new_money: fresh, leftover, first_run: false, ret12: null };
+      new_money: fresh, leftover, kite_cash: fresh + Math.min(leftover, Math.max(0, book.kite_free || 0)), first_run: false, ret12: null };
     totals(plan);
-    // Not enough money for every buy: the bot asks; the demo takes its "Buy smaller" answer.
-    const short = plan.buy_total - plan.proceeds - cash;
-    if (short > 0 && plan.buy_total > 0) {
-      const factor = (plan.proceeds + cash) / plan.buy_total;
-      plan.buys.forEach((b) => { b.qty = Math.floor(target * factor / b.price); });
-      plan.buys = plan.buys.filter((b) => b.qty > 0);
-      totals(plan);
-    }
     plan.sell_pnl = Math.round(plan.sells.reduce((t, o) => t + o.pnl, 0) * 100) / 100;
     return plan;
   }
@@ -93,6 +85,45 @@
     plan.proceeds = plan.sells.reduce((t, o) => t + o.amount, 0);
     plan.buy_total = plan.buys.reduce((t, o) => t + o.amount, 0);
     plan.charges = [...plan.sells, ...plan.buys].reduce((t, o) => t + o.charges, 0);
+  }
+
+  // The three ways to buy when the money at hand doesn't cover full-size buys: strategy.buy_options, line for line.
+  const roundUp = (v, step) => Math.ceil(Math.round(v / step * 1e6) / 1e6) * step;
+  function buyOptions(plan, n) {
+    const full = plan.buys, count = full.length, fresh = plan.new_money, leftover = plan.leftover;
+    const sellCharges = plan.sells.reduce((t, o) => t + o.charges, 0);
+    const rate = Math.max(0, ...full.map((b) => b.charges / b.amount));
+    const saleMoney = plan.proceeds - plan.withdrawal - sellCharges;
+    const cost = (each) => full.reduce((t, b) => t + Math.floor(each / b.price) * b.price, 0) * (1 + rate);
+    function option(key, money, more = 0) {
+      const aum = plan.aum + more;
+      let each = count ? aum / n : 0;
+      if (count && cost(each) > money) each = Math.max(0, money / (count * (1 + rate)));
+      const buys = full.map((b) => {
+        const qty = Math.floor(each / b.price), amount = qty * b.price;
+        return { ...b, qty, amount, charges: r2(amount * b.charges / b.amount) };
+      }).filter((b) => b.qty > 0);
+      const buy_total = buys.reduce((t, b) => t + b.amount, 0), fees = sellCharges + buys.reduce((t, b) => t + b.charges, 0);
+      const need = r2(buy_total + fees - sellCharges - saleMoney);
+      let add = Math.max(0, need - plan.kite_cash);
+      if (add) {
+        const least = roundUp(add, 100);
+        add = roundUp(add + buy_total * 0.01, 500);
+        if (!more) add = Math.max(least, Math.min(add, roundUp(fresh + leftover - plan.kite_cash, 100)));
+      }
+      return { key, each: r2(each), add, after: r2(leftover + fresh + more - need), new_money: fresh + more, charges: r2(fees), need,
+        plan: { ...plan, aum, target: each, buys, buy_total, new_money: fresh + more, cash: fresh + leftover + more, charges: fees } };
+    }
+    const money = saleMoney + fresh + leftover, extra = plan.buy_total * (1 + rate) - money;
+    let more = 0;
+    if (extra > 0 && count < n) {
+      more = roundUp(extra / (1 - count / n), 500);
+      let tries = 0;
+      while (tries < 100 && cost((plan.aum + more) / n) > money + more) { more += 500; tries += 1; }
+      const share = count * (1 + rate) / n;
+      if (tries === 100 && share < 1) more = roundUp((plan.aum * share - money) / (1 - share), 500);
+    } else if (extra > 0) more = roundUp(extra, 500);
+    return [option("leftover", money), option("smaller", saleMoney + fresh + Math.min(0, leftover)), option("aum", money + more, more)];
   }
 
   function summary(plan, n) {   // strategy.deployment_summary
@@ -236,8 +267,19 @@
     await loadScan();
     const book = (await window.api("/api/state")).portfolio;
     const plan = makePlan(scan.rows, book, scan.data.rules);
-    run = { stage: "awaiting_confirm", asof: scan.data.asof, plan, summary: summary(plan, scan.data.rules.num_stocks), orders: [] };
+    const n = scan.data.rules.num_stocks;
+    // As the bot does: when the account's broker cash can't pay for full-size buys, offer the three ways to buy.
+    const short = plan.buy_total + plan.charges - plan.proceeds - plan.kite_cash > 0;
+    run = { stage: short ? "shortfall" : "awaiting_confirm", asof: scan.data.asof, plan, summary: summary(plan, n), orders: [],
+      options: short ? buyOptions(plan, n) : null };
     document.querySelector('#tabs [data-tab="scan"]')?.click();
+    return {};
+  }
+
+  function demoFunds(action) {    // the Add money to Kite pop-up: there's no broker here, so nothing to check
+    const picked = (run.options || []).find((o) => o.key === action);
+    run = picked ? { ...run, stage: "awaiting_confirm", plan: picked.plan, options: null, summary: summary(picked.plan, scan.data.rules.num_stocks) }
+      : { stage: "idle" };
     return {};
   }
 
@@ -285,6 +327,7 @@
       return demoConfirm();
     }
     if (path === "/api/cancel") { run = { stage: "idle" }; return {}; }
+    if (path === "/api/funds") return demoFunds(body.action);
     if (path === "/api/topup") return demoTopup(body);
     if (path === "/api/topup/cancel") return {};
     throw new Error("This is a demo account: that action is only on the live bot.");

@@ -223,7 +223,12 @@ dialog { border: 1px solid var(--rule); border-radius: 16px; background: var(--s
 dialog::backdrop { background: rgb(13 16 20 / .5); backdrop-filter: blur(2px); }
 dialog h2 { font-size: 19px; margin-bottom: 10px; }
 dialog p { margin: 8px 0; }
-.funds-rows { display: grid; gap: 12px; margin: 14px 0; }
+.funds-head { display: flex; justify-content: space-between; margin-top: 14px; }
+.funds-option { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 11px 12px; border: 1px solid var(--rule); border-radius: 8px; cursor: pointer; }
+.funds-option input { margin: 0; accent-color: var(--action); }
+.funds-option strong { margin-left: auto; font-weight: 600; white-space: nowrap; }
+.funds-option:has(input:checked) { border-color: var(--action); background: var(--held); }
+.funds-rows { display: grid; gap: 12px; margin: 18px 0; }
 .funds-rows > div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; }
 .dialog-actions { display: grid; gap: 8px; margin-top: 18px; }
 dialog label.check { display: flex; gap: 8px; align-items: flex-start; margin-top: 14px; font-size: 14px; }
@@ -314,8 +319,7 @@ dialog label.check { display: flex; gap: 8px; align-items: flex-start; margin-to
 body.public .public-only { display: revert; }
 body.public #login-btn, body.public #login-badge, body.public #cash-all,
 body.public #kite-free-row, body.public #missed-scan, body.public [data-exit], body.public #tabs [data-tab="settings"],
-body.public #tabs [data-tab="log"], body.public #add-stock-card, body.public #research-card,
-body.public #funds-dialog { display: none !important; }
+body.public #tabs [data-tab="log"], body.public #add-stock-card, body.public #research-card { display: none !important; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
@@ -541,17 +545,21 @@ body.public #funds-dialog { display: none !important; }
 
 <dialog id="funds-dialog">
   <h2>Add money to Kite</h2>
+  <div class="funds-head small muted"><span>Buy using</span><span>Each buy</span></div>
+  <div id="funds-options">
+    <label class="funds-option"><input type="radio" name="funds" value="leftover">Sale money + leftover<strong></strong></label>
+    <label class="funds-option"><input type="radio" name="funds" value="smaller">Buy smaller (sale money only)<strong></strong></label>
+    <label class="funds-option"><input type="radio" name="funds" value="aum"><span>As per AUM size (AUM ÷ <span id="funds-slots">20</span>)</span><strong></strong></label>
+  </div>
   <div class="funds-rows">
     <div><span>Add to Kite</span><strong id="funds-add"></strong></div>
-    <div><span id="funds-after-label">Leftover cash after</span><span><strong id="funds-after"></strong> <span class="muted small" id="funds-before"></span></span></div>
+    <div><span>Leftover cash after</span><span><strong id="funds-after"></strong> <span class="muted small" id="funds-before"></span></span></div>
     <div><span>New money added</span><strong id="funds-new"></strong></div>
+    <div class="small muted"><span>Charges (already counted)</span><span id="funds-charges"></span></div>
   </div>
-  <label class="small muted hidden" id="funds-new-box">Leftover cash isn't enough, so this much must be new money (₹)
-    <input id="dialog-cash" class="rupees" type="text" inputmode="numeric" autocomplete="off" style="width:100%;margin-top:4px"></label>
   <div class="dialog-actions">
-    <button data-funds="recheck">I added funds, recheck</button>
-    <button data-funds="smaller" class="secondary">Buy smaller</button>
-    <button data-funds="cancel" class="secondary">Cancel</button>
+    <button id="funds-go">Continue</button>
+    <button id="funds-cancel" class="secondary">Cancel</button>
   </div>
 </dialog>
 
@@ -648,27 +656,31 @@ function renderRun(run) {
   $("cancel-btn").classList.toggle("hidden", !["awaiting_confirm", "shortfall"].includes(stage));
 
   const dialog = $("funds-dialog");
-  if (stage === "shortfall" && !PUBLIC) {
-    const p = run.plan, fresh = p.new_money || 0, leftover = p.leftover || 0, charges = p.charges || 0;
-    const up500 = (v) => Math.ceil(v / 500) * 500;
-    const need = p.buy_total + (p.withdrawal || 0) + charges - p.proceeds;  // beyond sale money
-    // Past the ledger's leftover cash it has to be new money. New money also makes each of the buys bigger
-    // (by 1/num_stocks of it), so ask for enough to cover that too.
-    const extra = Math.max(0, need - fresh - leftover);
-    const growth = Math.min(0.95, p.buys.length / state.config.num_stocks);
-    const more = extra > 0 ? up500(extra / (1 - growth)) : 0;
-    // 1% of the buys on top, in case prices rise before the orders fill; what isn't used stays as leftover cash.
-    $("funds-add").textContent = inr(up500(run.shortfall + charges + p.buy_total * 0.01 + (more - extra)));
-    $("funds-after").textContent = `≈ ${inr(leftover + fresh + more * (1 - growth) - need)}`;
-    $("funds-after-label").textContent = p.charges == null ? "Leftover cash after (before charges)" : "Leftover cash after";
-    $("funds-before").textContent = `(previous leftover cash = ${inr(leftover)})`;
-    $("funds-new").textContent = inr(fresh + more);
-    $("funds-new-box").classList.toggle("hidden", !more);
-    // Fill the box once per plan, so the 3-second refresh doesn't overwrite what's being typed.
-    const key = [p.buy_total, p.proceeds, fresh, leftover, p.kite_cash].join("|");
-    if (!dialog.open || dialog.dataset.plan !== key) { dialog.dataset.plan = key; $("dialog-cash").value = commas(fresh + more); }
+  if (stage === "shortfall" && run.options) {
+    // Start on the first option once per plan, so the 3-second refresh keeps the one you picked.
+    const key = JSON.stringify(run.options);
+    if (!dialog.open || dialog.dataset.plan !== key) {
+      dialog.dataset.plan = key;
+      dialog.querySelector('input[value="leftover"]').checked = true;
+    }
+    renderFunds(run);
     if (!dialog.open) dialog.showModal();
   } else if (dialog.open) dialog.close();
+}
+
+// The Add money to Kite pop-up: three ways to buy, and what the picked one means. The figures come ready from the bot.
+function renderFunds(run) {
+  const dialog = $("funds-dialog"), near = (v) => `≈ ${inr(Math.round(v / 100) * 100)}`;
+  for (const input of dialog.querySelectorAll('input[name="funds"]'))
+    input.parentElement.querySelector("strong").textContent = near(run.options.find((o) => o.key === input.value).each);
+  const o = run.options.find((x) => x.key === dialog.querySelector('input[name="funds"]:checked').value);
+  $("funds-slots").textContent = state.config.num_stocks;
+  $("funds-add").textContent = inr(o.add);
+  $("funds-after").textContent = near(o.after);
+  $("funds-before").textContent = `(previous leftover cash = ${inr(run.plan.leftover || 0)})`;
+  $("funds-new").textContent = inr(o.new_money);
+  $("funds-charges").textContent = `≈ ${inr(o.charges)}`;
+  $("funds-go").textContent = o.add > 0 ? "I added funds, continue" : "Continue";
 }
 
 function renderCash(p) {
@@ -1854,9 +1866,13 @@ $("place-go").onclick = () => act(async () => {
   await api("/api/confirm", {});
 });
 $("cancel-btn").onclick = () => act(() => api("/api/cancel", {}));
-document.querySelectorAll("[data-funds]").forEach((b) => b.onclick = () => act(async () => {
-  await api("/api/funds", { action: b.dataset.funds, cash_to_use: b.dataset.funds === "recheck" ? rupees($("dialog-cash").value) : null });
-}));
+$("funds-options").onchange = () => renderFunds(state.run);
+$("funds-cancel").onclick = () => act(() => api("/api/funds", { action: "cancel" }));
+$("funds-go").onclick = () => act(async () => {
+  $("funds-go").disabled = true;
+  try { await api("/api/funds", { action: document.querySelector('input[name="funds"]:checked').value }); }
+  finally { $("funds-go").disabled = false; }
+});
 
 function saveCash(amount) {
   act(async () => {
