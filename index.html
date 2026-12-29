@@ -223,6 +223,8 @@ dialog { border: 1px solid var(--rule); border-radius: 16px; background: var(--s
 dialog::backdrop { background: rgb(13 16 20 / .5); backdrop-filter: blur(2px); }
 dialog h2 { font-size: 19px; margin-bottom: 10px; }
 dialog p { margin: 8px 0; }
+.funds-rows { display: grid; gap: 12px; margin: 14px 0; }
+.funds-rows > div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; }
 .dialog-actions { display: grid; gap: 8px; margin-top: 18px; }
 dialog label.check { display: flex; gap: 8px; align-items: flex-start; margin-top: 14px; font-size: 14px; }
 
@@ -539,9 +541,12 @@ body.public #funds-dialog { display: none !important; }
 
 <dialog id="funds-dialog">
   <h2>Add money to Kite</h2>
-  <p>Add <strong id="shortfall-amount"></strong> to Kite for this rebalance. <span id="funds-source"></span></p>
-  <p class="muted small" id="funds-detail"></p>
-  <label class="small muted">New money (₹): only for money on top of your leftover cash. It resizes every new buy
+  <div class="funds-rows">
+    <div><span>Add to Kite</span><strong id="funds-add"></strong></div>
+    <div><span id="funds-after-label">Leftover cash after</span><span><strong id="funds-after"></strong> <span class="muted small" id="funds-before"></span></span></div>
+    <div><span>New money added</span><strong id="funds-new"></strong></div>
+  </div>
+  <label class="small muted hidden" id="funds-new-box">Leftover cash isn't enough, so this much must be new money (₹)
     <input id="dialog-cash" class="rupees" type="text" inputmode="numeric" autocomplete="off" style="width:100%;margin-top:4px"></label>
   <div class="dialog-actions">
     <button data-funds="recheck">I added funds, recheck</button>
@@ -644,17 +649,25 @@ function renderRun(run) {
 
   const dialog = $("funds-dialog");
   if (stage === "shortfall" && !PUBLIC) {
-    $("shortfall-amount").textContent = inr(run.shortfall);
-    const p = run.plan;
-    // What the run needs beyond sale money: new money pays first, then the ledger's leftover cash; the rest is extra new money.
-    const need = p.buy_total + (p.withdrawal || 0) - p.proceeds, fresh = p.new_money || 0, leftover = p.leftover || 0;
-    const used = Math.min(Math.max(0, leftover), Math.max(0, need - fresh));
+    const p = run.plan, fresh = p.new_money || 0, leftover = p.leftover || 0, charges = p.charges || 0;
+    const up500 = (v) => Math.ceil(v / 500) * 500;
+    const need = p.buy_total + (p.withdrawal || 0) + charges - p.proceeds;  // beyond sale money
+    // Past the ledger's leftover cash it has to be new money. New money also makes each of the buys bigger
+    // (by 1/num_stocks of it), so ask for enough to cover that too.
     const extra = Math.max(0, need - fresh - leftover);
-    $("funds-source").textContent = extra >= 1
-      ? `Your leftover cash (${inr(leftover)}) and new money don't cover it all: ${inr(extra)} of this has to be new money, so enter ${inr(fresh + extra)} or more below.`
-      : `This is not new money: the rebalance uses ${inr(used)} of your ${inr(leftover)} leftover cash, and ≈ ${inr(leftover + fresh - need)} stays (before charges).`;
-    $("funds-detail").textContent = `Buys ${inr(p.buy_total)}${p.withdrawal ? ` + withdrawal ${inr(p.withdrawal)}` : ""} − sale money ${inr(p.proceeds)} = ${inr(need)} needed.${fresh ? ` New money set: ${inr(fresh)}.` : ""} Already in Kite for this: ${inr(p.kite_cash ?? p.cash)}.`;
-    if (!dialog.open) { $("dialog-cash").value = commas(p.new_money || 0); dialog.showModal(); }
+    const growth = Math.min(0.95, p.buys.length / state.config.num_stocks);
+    const more = extra > 0 ? up500(extra / (1 - growth)) : 0;
+    // 1% of the buys on top, in case prices rise before the orders fill; what isn't used stays as leftover cash.
+    $("funds-add").textContent = inr(up500(run.shortfall + charges + p.buy_total * 0.01 + (more - extra)));
+    $("funds-after").textContent = `≈ ${inr(leftover + fresh + more * (1 - growth) - need)}`;
+    $("funds-after-label").textContent = p.charges == null ? "Leftover cash after (before charges)" : "Leftover cash after";
+    $("funds-before").textContent = `(previous leftover cash = ${inr(leftover)})`;
+    $("funds-new").textContent = inr(fresh + more);
+    $("funds-new-box").classList.toggle("hidden", !more);
+    // Fill the box once per plan, so the 3-second refresh doesn't overwrite what's being typed.
+    const key = [p.buy_total, p.proceeds, fresh, leftover, p.kite_cash].join("|");
+    if (!dialog.open || dialog.dataset.plan !== key) { dialog.dataset.plan = key; $("dialog-cash").value = commas(fresh + more); }
+    if (!dialog.open) dialog.showModal();
   } else if (dialog.open) dialog.close();
 }
 
