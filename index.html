@@ -227,6 +227,7 @@ dialog p { margin: 8px 0; }
 dialog label.check { display: flex; gap: 8px; align-items: flex-start; margin-top: 14px; font-size: 14px; }
 
 /* Analytics */
+.an-views { margin-bottom: var(--s4); max-width: 100%; }
 .an-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--s2) var(--s4); margin-bottom: var(--s4); }
 .an-head h2 { margin-bottom: var(--s1); }
 .an-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2) var(--s6); }
@@ -242,6 +243,9 @@ dialog label.check { display: flex; gap: 8px; align-items: flex-start; margin-to
 .an-key i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-left: 8px; }
 .an-key i:first-child { margin-left: 0; }
 .an-key .k-nav { background: var(--gain); } .an-key .k-idx { background: var(--faint); }
+.an-key .k-wd { background: var(--action); width: 8px; height: 8px; border-radius: 50%; }
+.an-run { margin: 0 0 var(--s4); }
+.an-year td { font-weight: 600; }
 .an-tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--sunk); color: var(--muted); vertical-align: 1px; }
 .an-tag.up { background: color-mix(in oklab, var(--gain) 14%, var(--surface)); color: var(--gain); }
 .an-tag.live { background: var(--action); color: var(--action-ink); }
@@ -261,21 +265,22 @@ dialog label.check { display: flex; gap: 8px; align-items: flex-start; margin-to
 .an-cell.live { outline: 2px solid var(--action); outline-offset: 1px; }
 .an-cell > .an-tag { position: absolute; top: 10px; right: 10px; }
 .an-foot { margin-top: var(--s4); }
+.an-points { margin: var(--s4) 0 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; }
 .an-conclude { margin: var(--s4) 0 0; padding: 12px 14px; border-radius: 10px; background: var(--sunk); font-size: 14px; }
-.rp-chart svg { display: block; width: 100%; height: auto; }
-.rp-chart .mark { stroke: var(--faint); stroke-dasharray: 3 4; }
-.rp-chart .mark-label { font-size: 11px; fill: var(--muted); }
-.rp-key { display: inline-flex; gap: 14px; font-size: 12px; color: var(--muted); }
-.rp-key i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: 3px; background: var(--gain); }
-.rp-key i.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--action); vertical-align: 0; }
-.rp-key i.dash { background: none; border-top: 2px dashed var(--faint); height: 0; }
+.dip-check { display: grid; gap: 6px; margin: 0 0 14px; padding-bottom: 14px; border-bottom: 1px dashed var(--rule); }
+.dip-check div { display: flex; justify-content: space-between; font-size: 14px; }
+.dip-check span { color: var(--muted); }
+.dip-check strong { font-weight: 600; }
+.dip-check p { margin: 2px 0 0; }
 .an-heat td, .an-heat th { padding: 7px 8px; }
+.an-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s5); margin-top: var(--s4); }
 .an-heat td.an-hc { background: color-mix(in oklab, var(--c) var(--t), var(--surface)); font-weight: 500; border-bottom: 2px solid var(--surface); }
 .an-heat tr.live td:first-child { font-weight: 600; }
 .an-heat tr.index td { color: var(--muted); border-top: 1px solid var(--rule); }
 @media (max-width: 900px) {
   .an-groups, .an-two { grid-template-columns: minmax(0, 1fr); }
   .an-mini { grid-template-columns: minmax(0, 1fr); }
+  .an-pair { grid-template-columns: minmax(0, 1fr); }
   .an-matrix { grid-template-columns: minmax(0, 1fr); }
   .an-matrix > span:empty, .an-matrix > .an-axis:not(.row) { display: none; }
   .an-axis.row { padding-top: var(--s2); }
@@ -305,7 +310,7 @@ dialog label.check { display: flex; gap: 8px; align-items: flex-start; margin-to
 .public-only { display: none; }
 .demo-note { margin: 20px 0 0; padding: 10px 14px; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); font-size: 13px; color: var(--muted); }
 body.public .public-only { display: revert; }
-body.public #login-btn, body.public #login-badge, body.public #publish-btn, body.public #cash-all,
+body.public #login-btn, body.public #login-badge, body.public #cash-all,
 body.public #kite-free-row, body.public #missed-scan, body.public [data-exit], body.public #tabs [data-tab="settings"],
 body.public #tabs [data-tab="log"], body.public #add-stock-card, body.public #research-card,
 body.public #funds-dialog { display: none !important; }
@@ -321,7 +326,6 @@ body.public #funds-dialog { display: none !important; }
     <div class="status-line"><span class="dot" id="stage-dot"></span><span id="stage" class="stage">Ready</span><span id="stage-detail" class="muted small"></span></div>
     <span class="spacer"></span>
     <span id="public-badge" class="kite-chip public-only" title="A read-only copy of the bot's page; the Ranking updates when a new scan is run"><span class="dot good"></span><span id="public-asof">Snapshot</span></span>
-    <button id="publish-btn" class="secondary" title="Copy this page and today's numbers to the public site (GitHub Pages). It also runs by itself every day.">Update public site</button>
     <span id="login-badge" class="kite-chip"><span class="dot"></span><span>Kite</span></span>
     <a id="login-btn" class="button hidden" title="Log in on Kite; you come back to this page">Log in to Kite</a>
   </div>
@@ -390,6 +394,7 @@ body.public #funds-dialog { display: none !important; }
         <p id="run-error" class="small error hidden"></p>
       </section>
       <section>
+        <div class="dip-check" id="dip-check"></div>
         <form id="cash-form">
           <label class="label" for="cash-to-use">New money</label>
           <div class="amount"><span>₹</span><input id="cash-to-use" class="rupees" type="text" inputmode="numeric" autocomplete="off" placeholder="0"></div>
@@ -522,6 +527,7 @@ body.public #funds-dialog { display: none !important; }
   <h2 id="topup-title">Top up now?</h2>
   <p class="error" id="topup-warn"></p>
   <p class="small" id="topup-intro"></p>
+  <p class="small" id="topup-dip"></p>
   <div class="table-wrap" id="topup-orders"></div>
   <p class="small muted" id="topup-totals"></p>
   <label class="check"><input type="checkbox" id="topup-understand"> I understand these are real buy orders placed on Kite now</label>
@@ -532,10 +538,10 @@ body.public #funds-dialog { display: none !important; }
 </dialog>
 
 <dialog id="funds-dialog">
-  <h2>Funds short</h2>
-  <p>The buys need <strong id="shortfall-amount"></strong> more than your new money, leftover cash and today's sale money.</p>
+  <h2>Add money to Kite</h2>
+  <p>Add <strong id="shortfall-amount"></strong> to Kite for this rebalance. <span id="funds-source"></span></p>
   <p class="muted small" id="funds-detail"></p>
-  <label class="small muted">New money (₹): raise it and recheck to resize every new buy
+  <label class="small muted">New money (₹): only for money on top of your leftover cash. It resizes every new buy
     <input id="dialog-cash" class="rupees" type="text" inputmode="numeric" autocomplete="off" style="width:100%;margin-top:4px"></label>
   <div class="dialog-actions">
     <button data-funds="recheck">I added funds, recheck</button>
@@ -557,6 +563,7 @@ const num = (v, digits = 2) => v == null || isNaN(v) ? "—" : Number(v).toLocal
 const pct = (v, digits = 1) => v == null || isNaN(v) ? "—" : `<span class="${v >= 0 ? "pos" : "neg"}">${v >= 0 ? "+" : "−"}${Math.abs(Number(v)).toFixed(digits)}%</span>`;
 const money = (v) => v == null ? "—" : `<span class="${v >= 0 ? "pos" : "neg"}">${inr(v)}</span>`;
 const lakh = (v) => v == null ? "—" : `₹${(v / 1e5).toLocaleString("en-IN", { maximumFractionDigits: 2, minimumFractionDigits: 2 })}L`;
+const cr = (v) => v >= 1e7 ? `₹${(v / 1e7).toFixed(2)} Cr` : lakh(v);
 const rupees = (text) => Number(String(text ?? "").replace(/[^\d]/g, "")) || 0;
 const commas = (v) => Math.round(Number(v) || 0).toLocaleString("en-IN");
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -639,7 +646,14 @@ function renderRun(run) {
   if (stage === "shortfall" && !PUBLIC) {
     $("shortfall-amount").textContent = inr(run.shortfall);
     const p = run.plan;
-    $("funds-detail").textContent = `Buys ${inr(p.buy_total)} + withdrawal ${inr(p.withdrawal)} vs new money ${inr(p.new_money || 0)} + leftover cash ${inr(p.leftover || 0)} + sale money ${inr(p.proceeds)}. Free in Kite right now: ${inr(state.portfolio.kite_free)}.`;
+    // What the run needs beyond sale money: new money pays first, then the ledger's leftover cash; the rest is extra new money.
+    const need = p.buy_total + (p.withdrawal || 0) - p.proceeds, fresh = p.new_money || 0, leftover = p.leftover || 0;
+    const used = Math.min(Math.max(0, leftover), Math.max(0, need - fresh));
+    const extra = Math.max(0, need - fresh - leftover);
+    $("funds-source").textContent = extra >= 1
+      ? `Your leftover cash (${inr(leftover)}) and new money don't cover it all: ${inr(extra)} of this has to be new money, so enter ${inr(fresh + extra)} or more below.`
+      : `This is not new money: the rebalance uses ${inr(used)} of your ${inr(leftover)} leftover cash, and ≈ ${inr(leftover + fresh - need)} stays (before charges).`;
+    $("funds-detail").textContent = `Buys ${inr(p.buy_total)}${p.withdrawal ? ` + withdrawal ${inr(p.withdrawal)}` : ""} − sale money ${inr(p.proceeds)} = ${inr(need)} needed.${fresh ? ` New money set: ${inr(fresh)}.` : ""} Already in Kite for this: ${inr(p.kite_cash ?? p.cash)}.`;
     if (!dialog.open) { $("dialog-cash").value = commas(p.new_money || 0); dialog.showModal(); }
   } else if (dialog.open) dialog.close();
 }
@@ -782,7 +796,13 @@ async function loadNav() {
 function navSeries() {
   const points = (navData?.points || []).map((p) => ({ ...p }));
   const last = points[points.length - 1];
-  if (last && state && navData.today_trading && navData.today > last.date) {
+  // Today's point only once the market is open and every stock has a price (Kite's when logged in, else
+  // NSE's last close). A stock without one is valued at cost, which would draw a fake dip; before
+  // 9:15 IST there is no today yet.
+  const ist = new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour12: false }).slice(0, 5);
+  const rows = state?.portfolio?.rows || [];
+  const livePrices = rows.length > 0 && rows.every((r) => r.ltp != null);
+  if (last && state && navData.today_trading && navData.today > last.date && livePrices && ist >= "09:15") {
     const units = last.units + (navData.today_flow || 0) / last.nav;
     points.push({ date: navData.today, aum: state.portfolio.aum, nav: state.portfolio.aum / units, units,
                   invested: last.invested + (navData.today_flow || 0), live: true });
@@ -921,7 +941,7 @@ const EXPAND_ICON = {
 const backdrop = document.createElement("div");
 backdrop.className = "chart-backdrop hidden";
 document.body.appendChild(backdrop);
-let expandedChart = null;  // "nav" | "vs" | null
+let expandedChart = null;  // "nav" | "vs" | "bt" | null
 function setExpanded(which) {
   expandedChart = which;
   backdrop.classList.toggle("hidden", !which);
@@ -989,12 +1009,12 @@ function renderChart() {
   $("chart-maxdd").innerHTML = maxDd > -0.005 ? "None" : pct(maxDd, 2);
 
   const full = isChartFull();
-  const W = box.clientWidth || 800, U = full ? 90 : 64, gap = 14, padR = 58, padL = 2;
+  const W = box.clientWidth || 800, U = 0, gap = 0, padR = 58, padL = 2;  // no band under the chart: "From peak" shows the dip
   const H = full ? Math.max(250, Math.round(window.innerHeight * 0.92) - 262 - U) : 250;
   $("chart-legend").innerHTML = (chartMode === "nav"
     ? `${legendLine(color, "")}NAV</span>${legendLine("var(--faint)", "", 1)}Start (${navData.start_nav ?? 100})</span>`
     : `${legendLine(color, "")}Book value</span>${legendLine("var(--muted)", "5 4")}Money put in</span>`)
-    + `<span><svg width="14" height="10"><rect width="14" height="10" rx="2" fill="var(--loss)" fill-opacity=".2" stroke="var(--loss)" stroke-opacity=".7"/></svg>Below the last high</span>`;
+;
   const value = (p) => chartMode === "nav" ? p.nav : p.aum;
   const n = points.length;
   const w = viewWindow(chartView, n), [v0, v1] = visibleSlice(w, n);
@@ -1006,11 +1026,8 @@ function renderChart() {
   const plotW = W - padL - padR;
   const x = (i) => padL + plotW * (w.b === w.a ? 0.5 : (i - w.a) / (w.b - w.a));
   const y = (v) => 8 + (H - 16) * (1 - (v - lo) / (hi - lo));
-  const ddLo = Math.min(-1, Math.min(...shown.map((p) => p.dd)) * 1.15);
-  const yd = (d) => H + gap + U * (d / ddLo);
   const line = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(value(p)).toFixed(1)}`).join("");
   const area = `${line}L${x(n - 1).toFixed(1)},${H}L${x(0).toFixed(1)},${H}Z`;
-  const ddPath = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${yd(p.dd).toFixed(1)}`).join("") + `L${x(n - 1).toFixed(1)},${H + gap}L${x(0).toFixed(1)},${H + gap}Z`;
   const invested = chartMode === "aum" ? points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.invested).toFixed(1)}`).join("") : "";
   const ticks = [0, 1, 2, 3].map((k) => lo + (hi - lo) * (0.1 + k * 0.8 / 3));
   const tickLabel = (v) => chartMode === "nav" ? num(v, 1) : lakh(v);
@@ -1020,8 +1037,7 @@ function renderChart() {
   box.innerHTML = `
     <svg viewBox="0 0 ${W} ${H + gap + U + 22}" height="${H + gap + U + 22}" role="img" aria-label="${chartMode === "nav" ? "NAV" : "Book value"} chart, ${rangeName} ${navChange >= 0 ? "up" : "down"} ${Math.abs(navChange).toFixed(2)} percent">
       <defs><linearGradient id="fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".18"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient>
-        <clipPath id="mc-plot"><rect x="0" y="0" width="${W - padR + 4}" height="${H}"/></clipPath>
-        <clipPath id="mc-dd"><rect x="0" y="${H + gap}" width="${W - padR + 4}" height="${U + 1}"/></clipPath></defs>
+        <clipPath id="mc-plot"><rect x="0" y="0" width="${W - padR + 4}" height="${H}"/></clipPath></defs>
       ${ticks.map((t) => `<line class="grid" x1="0" x2="${W - padR + 6}" y1="${y(t)}" y2="${y(t)}" stroke-dasharray="2 4"/><text class="axis" x="${W}" y="${y(t) + 4}" text-anchor="end">${tickLabel(t)}</text>`).join("")}
       <g clip-path="url(#mc-plot)">
         ${chartMode === "nav" && startNav > lo && startNav < hi ? `<line x1="0" x2="${W - padR + 6}" y1="${y(startNav)}" y2="${y(startNav)}" stroke="var(--faint)" stroke-width="1" opacity=".6"/>` : ""}
@@ -1030,10 +1046,7 @@ function renderChart() {
         <path d="${line}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
         ${last.live ? `<circle class="live-dot" cx="${x(n - 1)}" cy="${y(value(last))}" r="7" fill="${color}" opacity=".25"/><circle cx="${x(n - 1)}" cy="${y(value(last))}" r="3.5" fill="${color}"/>` : ""}
       </g>
-      <text class="axis" x="0" y="${H + gap - 4}">Below the last high</text>
-      <path d="${ddPath}" clip-path="url(#mc-dd)" fill="var(--loss)" fill-opacity=".16" stroke="var(--loss)" stroke-width="1.2" stroke-opacity=".7"/>
       <line class="grid" x1="0" x2="${W - padR + 6}" y1="${H + gap}" y2="${H + gap}"/>
-      <text class="axis" x="${W}" y="${yd(ddLo) + 4}" text-anchor="end">${ddLo.toFixed(1)}%</text>
       ${xLabels.map((i, k) => `<text class="axis" x="${x(i)}" y="${H + gap + U + 18}" text-anchor="${k === 0 ? "start" : k === xLabels.length - 1 ? "end" : "middle"}">${fmtDate(points[i].date, { day: "numeric", month: "short" })}</text>`).join("")}
       <g id="chart-cursor" style="display:none"><line id="cursor-line" y1="0" y2="${H + gap + U}" stroke="var(--faint)" stroke-width="1"/><circle id="cursor-dot" r="4.5" fill="var(--surface)" stroke="${color}" stroke-width="2"/></g>
     </svg>`;
@@ -1113,7 +1126,7 @@ function renderPlan(run) {
   const items = [
     ["Momentum AUM", inr(p.aum)], ["Stocks being bought", s.stocks_bought], ["₹ per stock (AUM ÷ N)", inr(s.per_stock)],
     ["Total deployed", inr(s.deployed)], ["Deployed % of AUM", num(s.deployed_pct, 1) + "%"],
-    ["New money set", inr(p.new_money ?? p.cash)], ["Leftover cash used", inr(p.leftover || 0)],
+    ["New money set", inr(p.new_money ?? p.cash)], ["Leftover cash before", inr(p.leftover || 0)],
     ["Sale proceeds used", inr(s.proceeds_used)],
     ...(run.after ? [] : [["Minimum new money to add", inr(s.min_new_money ?? s.fresh_cash_needed)]]),
     ["Leftover cash after buys", inr(s.idle_after)],
@@ -1200,7 +1213,10 @@ function fillTable(orders) {
   ], orders);
 }
 
-// ---------- Analytics: the live record since the first rupee, and the 9-model backtest ----------
+// ---------- Analytics: three views: the live record since the first rupee, when to top up, and the backtest ----------
+const AN_VIEWS = [["live", "Since live"], ["topup", "When to top up"], ["backtest", "Backtesting"]];
+let anView = localStorage.getItem("analyticsView");
+if (!AN_VIEWS.some(([key]) => key === anView)) anView = "live";
 let analyticsData = null, analyticsAt = 0;
 const analyticsOpen = () => !$("tab-analytics").classList.contains("hidden");
 async function loadAnalytics() {
@@ -1422,50 +1438,165 @@ function renderLiveAnalytics(s) {
   return html;
 }
 
-// ---------- 5-year replay with the withdrawal rule (data/replay.json, built by sim/replay.py) ----------
-let replayData;
-async function loadReplay() {
-  replayData = null;
-  try { replayData = await (await fetch(`data/replay.json?t=${Date.now()}`)).json(); } catch { replayData = null; }
-  renderAnalytics();
+// ---------- Top-up check: how far the NAV and the index are below their highs ----------
+// The index decides: a top-up is a good time when it is 10%+ below its high. The NAV 25%+ below its high is also a
+// good time (it falls further than the index). The index's high since 2017 comes from backtest/topup_study.json.
+const TOPUP_INDEX_DIP = -10, TOPUP_NAV_DIP = -25;
+function dipCheck() {
+  const pts = navSeries(), last = pts[pts.length - 1];
+  const navDd = last ? last.dd : null;
+  const st = analyticsData?.backtest?.topup, b = analyticsData?.benchmark;
+  let idxDd = null, idxHigh = null;
+  if (st) {
+    const ix = st.index, closes = b?.closes ? Object.values(b.closes) : [];
+    const lastDay = b?.closes ? Object.keys(b.closes).sort().pop() : null;
+    const now = b?.last ?? (lastDay && (!ix.last || lastDay >= ix.last.date) ? b.closes[lastDay] : ix.last?.close ?? null);
+    if (now) { idxHigh = Math.max(ix.high.close, ...closes, now); idxDd = (now / idxHigh - 1) * 100; }
+  }
+  const good = (idxDd != null && idxDd <= TOPUP_INDEX_DIP) || (navDd != null && navDd <= TOPUP_NAV_DIP);
+  const why = idxDd != null && idxDd <= TOPUP_INDEX_DIP ? `the index is ${Math.abs(idxDd).toFixed(1)}% below its high`
+    : navDd != null && navDd <= TOPUP_NAV_DIP ? `your NAV is ${Math.abs(navDd).toFixed(1)}% below its high` : "";
+  const verdict = idxDd == null && navDd == null ? "" : good ? `Good time to top up: ${why}.`
+    : `Not a dip yet: wait for the index ${Math.abs(TOPUP_INDEX_DIP)}% below its high${idxHigh ? ` (${num(idxHigh * (1 + TOPUP_INDEX_DIP / 100), 0)})` : ""} or your NAV ${Math.abs(TOPUP_NAV_DIP)}% below.`;
+  return { navDd, idxDd, idxHigh, good, verdict };
 }
-function replayChart(r) {
-  const pts = r.points, n = pts.length, W = 900, H = 260, padL = 4, padR = 46, padT = 10, axis = 22;
-  const navs = pts.map((p) => p.nav), lo = Math.min(...navs) * 0.95, hi = Math.max(...navs) * 1.04;
-  const ly = (v) => Math.log(v), plotH = H - padT - axis;
-  const x = (i) => padL + (W - padL - padR) * i / (n - 1);
-  const y = (v) => padT + (1 - (ly(v) - ly(lo)) / (ly(hi) - ly(lo))) * plotH;
-  const marks = [];
-  for (let m = 100; m <= hi; m *= 1 + r.withdraw_every_pct / 100) if (m >= lo) marks.push(m);
-  const at = Object.fromEntries(pts.map((p, i) => [p.date, i]));
-  const years = pts.map((p, i) => [p.date.slice(0, 4), i]).filter(([y], i, a) => i && y !== a[i - 1][0]);
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Replay NAV on a log scale, with the withdrawal marks">
-    ${marks.map((m) => `<line class="mark" x1="0" x2="${W - padR + 4}" y1="${y(m)}" y2="${y(m)}"/><text class="mark-label" x="${W}" y="${y(m) + 4}" text-anchor="end">${num(m, m % 1 ? 1 : 0)}</text>`).join("")}
-    <path d="${navs.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("")}" fill="none" stroke="var(--gain)" stroke-width="2" stroke-linejoin="round"/>
-    ${r.withdrawals.map((w) => `<circle cx="${x(at[w.date])}" cy="${y(w.nav)}" r="5" fill="var(--action)" stroke="var(--surface)" stroke-width="2"><title>${fmtDate(w.date)}: ${inr(w.amount)} out at the ${num(w.mark, 1)} mark</title></circle>`).join("")}
-    <line class="grid" x1="0" x2="${W - padR + 4}" y1="${padT + plotH}" y2="${padT + plotH}"/>
-    ${years.map(([yr, i]) => `<text class="axis" x="${x(i)}" y="${H - 5}" text-anchor="middle">${yr}</text>`).join("")}
-  </svg>`;
+const dipText = (dd) => dd == null ? "—" : dd > -0.05 ? `<span class="pos">At its high</span>` : pct(dd, 1);
+function renderDipCheck() {
+  const box = $("dip-check");
+  if (!box) return;
+  const d = dipCheck();
+  box.innerHTML = `<div><span>Your NAV from its high</span><strong>${dipText(d.navDd)}</strong></div>
+    <div><span>Index from its high</span><strong>${dipText(d.idxDd)}</strong></div>
+    ${d.verdict ? `<p class="small ${d.good ? "pos" : "muted"}">${d.verdict}</p>` : ""}`;
 }
-function renderReplay(r) {
-  const s = r.summary, every = num(r.withdraw_every_pct, 0), share = num(r.withdraw_share_pct, 0);
-  const aumOn = Object.fromEntries(r.points.map((p) => [p.date, p.aum]));
+
+function renderTopupStudy(st) {
+  const d = dipCheck(), ix = st.index, nv = st.nav;
+  const name = esc(analyticsData?.benchmark?.name || "Nifty MidSmallcap 400");
+  const years = [...new Set([...Object.keys(ix.yearly_dips || {}), ...Object.keys(nv?.yearly_dips || {})])].sort();
+  const heat = (v) => v == null ? "<td>—</td>"
+    : `<td class="an-hc" style="--c:var(--loss);--t:${(Math.min(Math.abs(v) / 50, 1) * 40 + 4).toFixed(0)}%">${v.toFixed(0)}%</td>`;
+  const cols = [{ label: "Any day", ix: { share: 100, m12: ix.any_day?.m12 }, nv: nv && { share: 100, m12: nv.any_day?.m12 } },
+    ...ix.zones.map((z) => ({ label: `−${Math.abs(z.level)}%`, ix: z, nv: nv?.zones.find((n) => n.level === z.level) }))];
+  const gain = (v) => v == null ? "<td>—</td>"
+    : `<td class="an-hc" style="--c:var(${v >= 0 ? "--gain" : "--loss"});--t:${(Math.min(Math.abs(v) / 60, 1) * 40 + 4).toFixed(0)}%">${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(0)}%</td>`;
+  const side = (who, key) => `<div class="table-wrap"><table class="an-heat"><thead>
+      <tr><th class="left">${who}: below the high</th><th>Days</th><th>12M median</th><th>Up after 12M</th></tr></thead><tbody>
+      ${cols.map((c) => `<tr><td class="left">${c.label}</td><td class="muted">${c[key]?.m12 ? c[key].share + "%" : "—"}</td>${gain(c[key]?.m12?.median)}<td>${c[key]?.m12 ? c[key].m12.positive + "%" : "—"}</td></tr>`).join("")}
+    </tbody></table></div>`;
   return `<div class="card">
-    <div class="an-head"><div><h2>Five-year replay: the withdrawal rule</h2>
-      <p class="small muted">${inr(r.start_capital)} put in on ${fmtDate(r.from)}, run on the same rules every month to ${fmtDate(r.to)}, day by day on NSE's closing prices and the index list of each month, after charges.
-      Every time the NAV reaches a new mark (120, 144, 172.8: each ${every}% above the last), ${share}% of the capital at the last mark comes out, so ${share} of every ${every} points of gain are taken and the rest stays in. A rebound that doesn't reach the next mark doesn't count.</p></div>
-      <span class="rp-key"><span><i></i>NAV</span><span><i class="dash"></i>Marks</span><span><i class="dot"></i>Withdrawal</span></span></div>
+    <div class="an-head"><div><h2>When to top up</h2></div></div>
     <div class="an-mini">
-      <div><span class="label">NAV</span><strong>100 → ${num(s.nav, 1)}</strong><span class="an-note">${num(s.cagr, 1)}% a year; deepest fall ${pct(s.max_drawdown, 1)}</span></div>
-      <div><span class="label">Taken out</span><strong>${inr(s.withdrawn)}</strong><span class="an-note">in ${s.withdrawals} withdrawals; next at the ${num(s.next_mark, 1)} mark</span></div>
-      <div><span class="label">Account now</span><strong>${inr(s.value)}</strong><span class="an-note">${inr(s.without_withdrawals)} if nothing had come out; charges ${inr(s.charges)}</span></div>
+      <div><span class="label">Your NAV from its high</span><strong>${dipText(d.navDd)}</strong><span class="an-note">a good time at ${TOPUP_NAV_DIP}% or lower</span></div>
+      <div><span class="label">Index from its high</span><strong>${dipText(d.idxDd)}</strong><span class="an-note">${d.idxHigh ? `high ${num(d.idxHigh, 0)}; ` : ""}a good time at ${TOPUP_INDEX_DIP}% or lower</span></div>
+      <div><span class="label">Now</span><strong>${d.good ? `<span class="pos">Good time</span>` : "Not a dip yet"}</strong><span class="an-note">${d.verdict.replace(/^[^:]+: /, "")}</span></div>
     </div>
-    <div class="rp-chart">${replayChart(r)}</div>
-    <h3 class="an-foot">Withdrawals</h3>
-    <div class="table-wrap"><table><thead><tr><th class="left">Date</th><th>Mark</th><th>NAV that day</th><th>Taken out</th><th>Account after</th></tr></thead><tbody>
-      ${r.withdrawals.map((w) => `<tr><td class="left">${fmtDate(w.date)}</td><td>${num(w.mark, 2)}</td><td>${num(w.nav, 2)}</td><td>${inr(w.amount)}</td><td>${inr(aumOn[w.date])}</td></tr>`).join("")}
+    <div class="table-wrap"><table class="an-heat"><thead><tr><th class="left">Deepest dip in the year</th>${years.map((y) => `<th>${y}</th>`).join("")}</tr></thead><tbody>
+      <tr><td class="left">Index</td>${years.map((y) => heat(ix.yearly_dips?.[y])).join("")}</tr>
+      ${nv ? `<tr><td class="left">Your NAV</td>${years.map((y) => heat(nv.yearly_dips?.[y])).join("")}</tr>` : ""}
     </tbody></table></div>
-    <p class="small muted an-foot">Long gaps between withdrawals are the falls: from Sep 2024 the NAV fell ${num(-s.max_drawdown, 0)}% and took until Aug 2026 to reach the next mark, so nothing came out in between. A replay, not a record: renames, splits and bonuses are followed through NSE and Yahoo data, and a demerger counts as a fall.</p>
+    <div class="an-pair">${side("Index", "ix")}${nv ? side("Your NAV", "nv") : ""}</div>
+    <p class="small muted">−10% = 10% below the high. Index: daily closes since ${fmtDate(ix.from, { month: "short", year: "numeric" })}.${nv ? ` NAV: daily replay of these rules since ${fmtDate(nv.from, { month: "short", year: "numeric" })}.` : ""}</p>
+    <p class="an-conclude"><b>Top up when the index is 10%+ below its high or your NAV 25%+ below.</b> Deeper index dips paid more; NAV dips mostly raised the odds of being up a year later.</p>
+  </div>`;
+}
+
+// ---------- The backtest's NAV since 2017: a zoomable chart ----------
+const btView = newView();
+let btSeries = null, btGeo = null, btHover = null, btZoom = null;
+function backtestSeries(f) {
+  let peak = -Infinity;
+  const taken = Object.fromEntries((f.withdrawals?.rows || []).map((r) => [r.date, r.amount]));
+  return f.points.map(([date, nav]) => { peak = Math.max(peak, nav); return { date, nav, dd: (nav / peak - 1) * 100, taken: taken[date] }; });
+}
+function drawBt() {
+  const box = $("bt-chart");
+  if (!box || !btSeries) return;
+  const s = btSeries, n = s.length, full = expandedChart === "bt";
+  const W = box.clientWidth || 800, padL = 2, padR = 64, padT = 10, axis = 24;
+  const H = full ? Math.max(260, Math.round(window.innerHeight * 0.92) - 235) : 300;
+  const w = viewWindow(btView, n), [v0, v1] = visibleSlice(w, n);
+  const shown = s.slice(v0, v1 + 1).map((p) => p.nav);
+  let lo = Math.min(...shown), hi = Math.max(...shown);
+  const pad = (hi - lo) * 0.08 || 1;
+  [lo, hi] = viewRange(btView, lo - pad, hi + pad);
+  const plotH = H - padT - axis, plotW = W - padL - padR;
+  const x = (i) => padL + plotW * (w.b === w.a ? 0.5 : (i - w.a) / (w.b - w.a));
+  const y = (v) => padT + (1 - (v - lo) / (hi - lo)) * plotH;
+  const line = s.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.nav).toFixed(1)}`).join("");
+  const ticks = [0, 1, 2, 3].map((k) => lo + (hi - lo) * (0.1 + k * 0.8 / 3));
+  const labels = timeTicks(w, W < 500 ? 3 : full ? 8 : 6);
+  const labelOf = (iso) => fmtDate(iso, w.b - w.a > 40 ? { month: "short", year: "numeric" } : { day: "numeric", month: "short", year: "2-digit" });
+  const i = btHover;
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Backtest NAV from ${num(s[0].nav, 0)} to ${num(s[n - 1].nav, 0)}">
+    <defs><linearGradient id="bt-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--gain)" stop-opacity=".18"/><stop offset="1" stop-color="var(--gain)" stop-opacity="0"/></linearGradient>
+      <clipPath id="bt-plot"><rect x="0" y="0" width="${W - padR + 4}" height="${padT + plotH}"/></clipPath></defs>
+    ${ticks.map((t) => `<line class="grid" x1="0" x2="${W - padR + 6}" y1="${y(t)}" y2="${y(t)}" stroke-dasharray="2 4"/><text class="axis" x="${W}" y="${y(t) + 4}" text-anchor="end">${num(t, 0)}</text>`).join("")}
+    <g clip-path="url(#bt-plot)">
+      <path d="${line}L${x(n - 1).toFixed(1)},${padT + plotH}L${x(0).toFixed(1)},${padT + plotH}Z" fill="url(#bt-fill)"/>
+      <path d="${line}" fill="none" stroke="var(--gain)" stroke-width="2" stroke-linejoin="round"/>
+      ${s.map((p, k) => p.taken ? `<circle cx="${x(k).toFixed(1)}" cy="${y(p.nav).toFixed(1)}" r="4" fill="var(--action)" stroke="var(--surface)" stroke-width="1.5"/>` : "").join("")}
+      ${i != null ? `<line x1="${x(i)}" x2="${x(i)}" y1="0" y2="${padT + plotH}" stroke="var(--faint)"/><circle cx="${x(i)}" cy="${y(s[i].nav)}" r="4.5" fill="var(--surface)" stroke="var(--gain)" stroke-width="2"/>` : ""}
+    </g>
+    <line class="grid" x1="0" x2="${W - padR + 6}" y1="${padT + plotH}" y2="${padT + plotH}"/>
+    ${labels.map((k, j) => `<text class="axis" x="${x(k)}" y="${H - 6}" text-anchor="${j === 0 ? "start" : j === labels.length - 1 ? "end" : "middle"}">${labelOf(s[k].date)}</text>`).join("")}
+  </svg>`;
+  const p = s[i ?? n - 1];
+  $("bt-readout").innerHTML = `<span class="when">${fmtDate(p.date, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</span>
+    <span>NAV<b>${num(p.nav, 2)}</b></span><span>Since start<b>${pct((p.nav / s[0].nav - 1) * 100, 0)}</b></span>
+    <span>From peak<b>${p.dd > -0.005 ? "At a high" : pct(p.dd, 1)}</b></span>
+    ${p.taken ? `<span>Withdrawn<b>${inr(p.taken)}</b></span>` : ""}`;
+  btGeo = { W, padL, padR, plotH, bottom: padT + plotH, n };
+  $("bt-tools").querySelector('[data-z="fit"]').disabled = !isZoomed(btView);
+}
+
+function renderBacktestNav(f) {
+  const full = expandedChart === "bt";
+  return `<div class="card an-vs${full ? " fs" : ""}">
+    <div class="an-head"><div><h2>Backtest: NAV since ${f.from.slice(0, 4)}</h2>
+      <p class="small muted">Live model (${esc(f.model.replace(" / rank ", ", exit "))}), ${fmtDate(f.from)} to ${fmtDate(f.to)}, NSE closing prices, after costs.</p></div>
+      ${f.withdrawals ? `<span class="an-key"><i class="k-nav"></i>NAV <i class="k-wd"></i>Withdrawal</span>` : ""}</div>
+    <div class="an-mini">
+      <div><span class="label">NAV</span><strong>100 → ${num(f.nav_end, 0)}</strong></div>
+      <div><span class="label">CAGR</span><strong>${pct(f.cagr, 1)}</strong></div>
+      <div><span class="label">Worst fall</span><strong>${pct(f.max_drawdown, 1)}</strong></div>
+    </div>
+    <div class="chart-box" id="bt-chart"></div>
+    <div class="chart-foot"><div class="chart-readout" id="bt-readout"></div>
+      <div class="zoom-tools" id="bt-tools">${ZOOM_TOOLS}<button type="button" class="fs-btn" id="bt-fs" title="${full ? "Close (Esc)" : "Larger chart"}" aria-label="${full ? "Close the large chart" : "Open a larger chart"}">${full ? EXPAND_ICON.close : EXPAND_ICON.open}</button></div></div>
+    <p class="zoom-hint">${zoomHint()}</p>
+  </div>`;
+}
+
+const WD_VIEWS = [["year", "Year by year"], ["every", "Every withdrawal"]];
+let wdView = "year";
+// The withdrawal rule on the backtest: at every 20% rise of the NAV, 5% of the capital at the last mark is taken out.
+function renderBacktestWithdrawals(f) {
+  const wd = f.withdrawals, r = wd.rows;
+  const stops = [{ date: f.from }, ...r, { date: f.to }];
+  let gap = [0, 1];
+  const days = (k) => new Date(stops[k + 1].date) - new Date(stops[k].date);
+  for (let k = 1; k < stops.length - 1; k++) if (days(k) > days(gap[0])) gap = [k, k + 1];
+  const longest = Math.round(days(gap[0]) / (30.44 * 864e5));
+  const put = cr(wd.start);
+  return `<div class="card">
+    <div class="an-head"><div><h2>Backtest: withdrawals</h2>
+      <p class="small muted">${put} start. 5% of the capital taken out at every 20% NAV gain. Before tax.</p></div></div>
+    <div class="an-mini">
+      <div><span class="label">Total withdrawn</span><strong>${cr(wd.total)}</strong><span class="an-note">${r.length} withdrawals</span></div>
+      <div><span class="label">Left in the account</span><strong>${cr(wd.account)}</strong><span class="an-note">${cr(wd.total + wd.account)} including withdrawals</span></div>
+      <div><span class="label">Without any withdrawal</span><strong>${cr(wd.without)}</strong></div>
+    </div>
+    <div class="seg an-views" role="group" aria-label="Withdrawals table">${WD_VIEWS.map(([key, label]) =>
+      `<button type="button" data-wd="${key}" aria-pressed="${key === wdView}">${label}</button>`).join("")}</div>
+    ${wdView === "year" ? `<div class="table-wrap"><table><thead><tr><th class="left">Year</th><th>Account at start</th><th>Profit</th><th>Withdrawals</th><th>Withdrawn</th><th>Account at end</th></tr></thead><tbody>
+      ${wd.years.map((y) => `<tr><td class="left">${y.year}</td><td>${cr(y.opening)}</td><td class="${y.profit >= 0 ? "pos" : "neg"}">${y.profit >= 0 ? "+" : "−"}${cr(Math.abs(y.profit))}</td>
+        <td>${y.count || "—"}</td><td>${y.count ? `<b>${cr(y.amount)}</b>` : "—"}</td><td>${cr(y.closing)}</td></tr>`).join("")}
+      <tr class="an-year"><td class="left">Total</td><td></td><td>+${cr(wd.years.reduce((t, y) => t + y.profit, 0))}</td><td>${r.length}</td><td>${cr(wd.total)}</td><td></td></tr>
+    </tbody></table></div>` : `<div class="table-wrap"><table><thead><tr><th class="left">Date</th><th>NAV</th><th>Profit since the last one</th><th>Withdrawn</th><th>Left in the account</th></tr></thead><tbody>
+      ${r.map((w) => `<tr><td class="left">${fmtDate(w.date)}</td><td>${num(w.nav, 2)}</td><td class="pos">+${cr(w.profit)}</td><td><b>${cr(w.amount)}</b></td><td>${cr(w.account)}</td></tr>`).join("")}
+    </tbody></table></div>`}
+    <p class="an-conclude"><b>Longest wait: ${Math.floor(longest / 12)}y ${longest % 12}m</b> (${fmtDate(stops[gap[0]].date, { month: "short", year: "numeric" })} to ${fmtDate(stops[gap[1]].date, { month: "short", year: "numeric" })}).</p>
   </div>`;
 }
 
@@ -1481,7 +1612,7 @@ function renderBacktest(bt) {
   const liveModel = grid.find((m) => m.model === live);
   return `<div class="card">
     <div class="an-head"><div><h2>Backtest: 9 models</h2>
-      <p class="small muted">${esc(bt.period)}, after costs, starting with ₹1 lakh. The index list is rebuilt month by month and delisted stocks are included, so the results aren't flattered.</p></div></div>
+      <p class="small muted">${esc(bt.period)}, month-end rebalance, after costs. Delisted stocks included. Unlike live, a stock that moves up to the Nifty 100 is sold.</p></div></div>
     <div class="an-matrix" style="--cols:${exits.length}">
       <span></span>${exits.map((e) => `<span class="an-axis">Exit below rank ${e}</span>`).join("")}
       ${rankings.map((r) => `<span class="an-axis row">${esc(r)} ranking</span>${exits.map((e) => {
@@ -1500,7 +1631,7 @@ function renderBacktest(bt) {
     ${index ? `<p class="small muted an-foot">${esc(index.model)}: ${index.cagr.toFixed(1)}% CAGR, ₹1L → ₹${index.value_lakh.toFixed(1)}L.${liveModel ? ` The live model beat it by ${(liveModel.cagr - index.cagr).toFixed(1)} points a year.` : ""}</p>` : ""}
   </div>
   <div class="card">
-    <div class="an-head"><div><h2>Backtest year by year</h2><p class="small muted">Each model's return in each calendar year, in %${years.length ? ` (${years[years.length - 1]} runs to Oct)` : ""}. The deeper the colour, the bigger the gain or loss.</p></div></div>
+    <div class="an-head"><div><h2>Backtest year by year</h2><p class="small muted">Return in %, ${years[years.length - 1]} up to ${bt.falls ? shortDate(bt.falls.to) : "date"}.</p></div></div>
     <div class="table-wrap"><table class="an-heat"><thead><tr><th class="left">Model</th>${years.map((y) => `<th>${y}</th>`).join("")}<th>Best</th><th>Worst</th><th title="Years it beat the index">Beat index</th></tr></thead><tbody>
       ${rowsOf.map((model) => {
         const vals = years.map((y) => ret(model, y));
@@ -1520,47 +1651,68 @@ function renderBacktestFalls(f) {
     const n = Math.round((new Date(b) - new Date(a)) / (30.44 * 864e5));
     return n >= 12 ? `${Math.floor(n / 12)}y ${n % 12}m` : `${n}m`;
   };
-  const mon = (iso) => fmtDate(iso, { month: "short", year: "numeric" });
-  const worst = f.falls[0];
   return `<div class="card">
     <div class="an-head"><div><h2>Backtest: worst falls</h2>
-      <p class="small muted">The live model (${esc(f.model.replace(" / rank ", ", exit "))}) day by day, ${mon(f.from)} to ${mon(f.to)}: NAV 100 → ${f.nav_end.toFixed(0)}, ${f.cagr.toFixed(1)}% a year. Every fall of 15% or more from a high to the low after it. The year-by-year table only compares 31 Dec with 31 Dec, so a fall that starts and recovers between those dates doesn't show there.</p></div></div>
+      <p class="small muted">Live model, from a high to the low after it.</p></div></div>
     <div class="table-wrap"><table><thead><tr><th class="left">High</th><th class="left">Low</th><th>Fall</th><th>Falling for</th><th class="left">Back above the high</th><th>Underwater for</th></tr></thead><tbody>
       ${f.falls.map((x) => `<tr><td class="left">${fmtDate(x.peak_date)}</td><td class="left">${fmtDate(x.low_date)}</td>
         <td>${pct(x.depth)}</td><td>${months(x.peak_date, x.low_date)}</td>
         <td class="left">${x.back_date ? fmtDate(x.back_date) : "Not yet"}</td><td>${months(x.peak_date, x.back_date || f.to)}</td></tr>`).join("")}
     </tbody></table></div>
-    ${worst ? `<p class="an-conclude"><b>Worst fall: ${pct(worst.depth)}</b> (${mon(worst.peak_date)} to ${mon(worst.low_date)}). The worst calendar year was much milder, which is why the yearly table alone understates the risk.</p>` : ""}
   </div>`;
 }
 
 function renderAnalytics() {
+  renderDipCheck();
   const root = $("analytics");
   if (!root || !analyticsOpen()) return;
-  if (vsZoom?.dragging()) return;  // a drag on the index chart is in progress
-  const s = liveRecord();
-  let html = s && s.length >= 3 ? renderLiveAnalytics(s)
-    : `<div class="card"><h2>Since you went live</h2><p class="empty">The record starts after the first full trading day.</p></div>`;
-  if (replayData === undefined) loadReplay();
-  else if (replayData?.points?.length) html += renderReplay(replayData);
-  if (analyticsData?.backtest?.models?.length) html += renderBacktest(analyticsData.backtest);
-  else if (analyticsData) html += `<div class="card"><h2>Backtest</h2><p class="empty">The backtest results aren't on the server (backtest/models.csv).</p></div>`;
-  if (analyticsData?.backtest?.falls?.falls?.length) html += renderBacktestFalls(analyticsData.backtest.falls);
-  root.innerHTML = html;
-  vsZoom = null;
-  if ($("vs-chart")) {
-    drawVs();
-    vsZoom = zoomable($("vs-chart"), {
-      view: vsView, geo: () => vsGeo, redraw: drawVs, expanded: () => expandedChart === "vs",
-      hover: (i) => { vsHover = i; drawVs(); },
-    });
-    const tools = { in: vsZoom.zoomIn, out: vsZoom.zoomOut, fit: vsZoom.fit };
-    $("vs-tools").addEventListener("click", (e) => {
-      if (e.target.closest("#vs-fs")) return setExpanded(expandedChart === "vs" ? null : "vs");
-      const z = e.target.closest("[data-z]")?.dataset.z; if (z) tools[z]();
-    });
+  if (vsZoom?.dragging() || btZoom?.dragging()) return;  // a drag on a chart is in progress
+  const bt = analyticsData?.backtest, waiting = `<div class="card"><p class="empty">Loading analytics…</p></div>`;
+  let html = `<div class="seg an-views" role="group" aria-label="Analytics section">${AN_VIEWS.map(([key, label]) =>
+    `<button type="button" data-an="${key}" aria-pressed="${key === anView}">${label}</button>`).join("")}</div>`;
+  if (anView === "live") {
+    const s = liveRecord();
+    html += s && s.length >= 3 ? renderLiveAnalytics(s)
+      : `<div class="card"><h2>Since you went live</h2><p class="empty">The record starts after the first full trading day.</p></div>`;
+  } else if (!analyticsData) {
+    html += waiting;
+  } else if (anView === "topup") {
+    html += bt?.topup ? renderTopupStudy(bt.topup)
+      : `<div class="card"><h2>When to top up</h2><p class="empty">The study isn't on the server (backtest/topup_study.json).</p></div>`;
+  } else {
+    if (bt?.falls?.run_on) html += `<p class="small muted an-run">Backtest run on <b>${fmtDate(bt.falls.run_on)}</b></p>`;
+    if (bt?.falls?.points?.length) { btSeries = backtestSeries(bt.falls); html += renderBacktestNav(bt.falls); }
+    if (bt?.falls?.withdrawals?.rows?.length) html += renderBacktestWithdrawals(bt.falls);
+    if (bt?.models?.length) html += renderBacktest(bt);
+    else html += `<div class="card"><h2>Backtest</h2><p class="empty">The backtest results aren't on the server (backtest/models.csv).</p></div>`;
+    if (bt?.falls?.falls?.length) html += renderBacktestFalls(bt.falls);
   }
+  root.innerHTML = html;
+  vsZoom = wireChart("vs", { view: vsView, geo: () => vsGeo, draw: drawVs, setHover: (i) => { vsHover = i; } });
+  btZoom = wireChart("bt", { view: btView, geo: () => btGeo, draw: drawBt, setHover: (i) => { btHover = i; } });
 }
+
+// Draws the chart in #<id>-chart, if this view has one, and connects its zoom, hover and buttons.
+function wireChart(id, { view, geo, draw, setHover }) {
+  if (!$(`${id}-chart`)) return null;
+  draw();
+  const zoom = zoomable($(`${id}-chart`), { view, geo, redraw: draw, expanded: () => expandedChart === id,
+                                            hover: (i) => { setHover(i); draw(); } });
+  const tools = { in: zoom.zoomIn, out: zoom.zoomOut, fit: zoom.fit };
+  $(`${id}-tools`).addEventListener("click", (e) => {
+    if (e.target.closest(`#${id}-fs`)) return setExpanded(expandedChart === id ? null : id);
+    const z = e.target.closest("[data-z]")?.dataset.z; if (z) tools[z]();
+  });
+  return zoom;
+}
+$("analytics").addEventListener("click", (e) => {
+  const table = e.target.closest("[data-wd]")?.dataset.wd;
+  if (table) { wdView = table; renderAnalytics(); return; }
+  const next = e.target.closest("[data-an]")?.dataset.an; if (!next) return;
+  anView = next; vsHover = btHover = null;
+  try { localStorage.setItem("analyticsView", next); } catch {}
+  renderAnalytics();
+});
 
 function renderLedger(l, runs) {
   const c = l.cards;
@@ -1637,6 +1789,8 @@ async function refresh() {
   if (navDay !== today || (navData && !navData.points.length && state.header.logged_in)) { navDay = today; loadNav(); }
   else if (chartHover == null && !mainZoom.dragging()) renderChart();  // the live point moves with the AUM
   if (analyticsOpen()) { if (Date.now() - analyticsAt > 60000) loadAnalytics(); else renderAnalytics(); }
+  else if (Date.now() - analyticsAt > 300000) loadAnalytics();  // the top-up check needs the index
+  renderDipCheck();
 }
 
 async function act(fn) {
@@ -1761,6 +1915,8 @@ async function previewBuy(reinvest) {
   if (t.missing.length) warn.push(`No live price for ${t.missing.join(", ")}, so they get nothing.`);
   if (t.skipped.length) warn.push(`One share of ${t.skipped.join(", ")} costs more than an equal slice, so they get nothing this time.`);
   $("topup-warn").textContent = warn.join(" ");
+  const dip = dipCheck();
+  $("topup-dip").innerHTML = dip.verdict ? `NAV ${dipText(dip.navDd)} and index ${dipText(dip.idxDd)} from their highs. <span class="${dip.good ? "pos" : "muted"}">${dip.verdict}</span>` : "";
   $("topup-intro").textContent = `New money ${inr(t.new_money)} + leftover cash ${inr(t.leftover_used)} = ${inr(t.amount)}, split equally across ${t.buys.length} stocks (≈ ${inr(t.amount / t.buys.length)} each), whole shares, CNC market orders.`;
   $("topup-orders").innerHTML = table([
     { label: "Symbol", left: true, sym: true, value: (o) => esc(o.symbol) },
@@ -1800,11 +1956,6 @@ $("save-settings").onclick = () => act(async () => {
 $("journal-month").onchange = () => renderLedger(state.ledger, state.runs);
 $("orders-month").onchange = () => renderOrders(state.order_history || [], state.live_orders || []);
 $("funds-dialog").addEventListener("cancel", (event) => event.preventDefault());
-
-$("publish-btn").onclick = () => act(async () => {
-  $("publish-btn").disabled = true;
-  try { alert((await api("/api/publish", {})).message); } finally { $("publish-btn").disabled = false; }
-});
 
 refresh();
 setInterval(refresh, PUBLIC ? 60000 : 3000);

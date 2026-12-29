@@ -14,9 +14,11 @@ Nifty MidSmallcap 400 by 12-month return, holds the strongest 20 stocks and sell
 |---|---|
 | Portfolio | The demo holdings, NAV and returns, at live prices in market hours and NSE's close after. |
 | Scan | This month's ranking. **Run scan** ranks the stocks in your browser from `scan/latest.json`. |
-| Analytics | The demo's record, the **five-year replay**, the 9-model backtest (Feb 2017 to Oct 2026), and its worst falls. |
+| Analytics | **Since live**: the demo's record. **When to top up**: dips of the index and the NAV. **Backtesting**: the NAV since 2017, withdrawals at every 20% gain, the 9 models year by year, and the worst falls. |
 
 ## Five-year replay
+
+Not shown on the page any more (the Backtesting view covers withdrawals since 2017); the script and its result stay here.
 
 What the demo account's money would have done if it had gone in five years ago: ₹70 lakh on 30 Nov 2021,
 run on the same rules every month to today, day by day on NSE's closing prices, after charges.
