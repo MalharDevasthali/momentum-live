@@ -562,8 +562,9 @@ body.public #tabs [data-tab="log"], body.public #add-stock-card, body.public #re
     <label class="funds-option"><input type="radio" name="funds" value="aum"><span>As per AUM size (AUM ÷ <span id="funds-slots">20</span>)</span><strong></strong></label>
   </div>
   <div class="funds-rows">
+    <div><span>Leftover cash before</span><strong id="funds-before"></strong></div>
     <div><span>Add to Kite</span><strong id="funds-add"></strong></div>
-    <div><span>Leftover cash after</span><span><strong id="funds-after"></strong> <span class="muted small" id="funds-before"></span></span></div>
+    <div><span>Leftover cash after</span><strong id="funds-after"></strong></div>
     <div><span>New money added</span><strong id="funds-new"></strong></div>
     <div class="small muted"><span>Charges (already counted)</span><span id="funds-charges"></span></div>
   </div>
@@ -687,7 +688,7 @@ function renderFunds(run) {
   $("funds-slots").textContent = state.config.num_stocks;
   $("funds-add").textContent = inr(o.add);
   $("funds-after").textContent = near(o.after);
-  $("funds-before").textContent = `(previous leftover cash = ${inr(run.plan.leftover || 0)})`;
+  $("funds-before").textContent = inr(run.plan.leftover || 0);
   $("funds-new").textContent = inr(o.new_money);
   $("funds-charges").textContent = `≈ ${inr(o.charges)}`;
   $("funds-go").textContent = o.add > 0 ? "I added funds, continue" : "Continue";
