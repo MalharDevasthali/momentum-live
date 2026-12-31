@@ -754,14 +754,15 @@ function renderPortfolio(p, c) {
     { label: head("Symbol", "symbol"), left: true, sym: true, value: (r) => esc(r.symbol) + (r.graduate_note ? ` <span class="muted small" title="Left the universe for the bigger index: ranked each month, sold only on rank or filters">${esc(r.graduate_note)}</span>` : "") },
     { label: head("Qty", "qty"), value: (r) => r.qty },
     { label: head("Avg price", "avg_price"), value: (r) => num(r.avg_price) },
+    { label: head("Invested", "invested"), value: (r) => inr(r.invested) },
     { label: head("LTP", "ltp"), value: (r) => num(r.ltp) },
-    { label: head("Value", "value"), value: (r) => inr(r.value) },
+    { label: head("Current value", "value"), value: (r) => inr(r.value) },
     { label: head("P&L %", "pnl_pct"), value: (r) => pct(r.pnl_pct, 2) },
     { label: head("Rank", "rank"), value: (r) => r.rank == null ? "—" : r.rank > state.config.exit_rank ? `<span style="color:var(--caution);font-weight:600">${r.rank}</span>` : r.rank },
     { label: head("Since", "entry_date"), value: (r) => r.entry_date },
     { label: "Kite", left: true, value: (r) => `<span class="${r.kite_ok === false ? "neg" : r.kite_ok ? "pos" : "muted"}">${esc(r.kite_note)}</span>` },
     { label: "", value: (r) => `<button class="danger" data-exit="${esc(r.symbol)}">Exit now</button>` },
-  ], sortedRows(p.rows, portfolioSort), ["Total", "", "", "", inr(p.value), "", "", "", "", ""]);
+  ], sortedRows(p.rows.map((r) => ({ ...r, invested: r.qty * r.avg_price })), portfolioSort), ["Total", "", "", inr(c.invested), "", inr(p.value), "", "", "", "", ""]);
   const check = $("kite-check");
   if (!p.kite_checked) { check.textContent = "Not checked against Kite holdings yet: log in to Kite."; check.className = "small muted book-note"; }
   else if (p.kite_mismatches?.length) { check.textContent = `${p.kite_mismatches.length} of ${p.rows.length} differ from Kite holdings: ${p.kite_mismatches.join(", ")}. Kite is the reference; see the Kite column under Holdings.`; check.className = "small error book-note"; }
