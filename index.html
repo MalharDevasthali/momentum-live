@@ -1645,7 +1645,7 @@ function renderBacktestNav(f) {
       <p class="small muted">Live model (${esc(f.model.replace(" / rank ", ", exit "))}), ${fmtDate(f.from)} to ${fmtDate(f.to)}, NSE closing prices, after costs.</p></div>
       ${f.withdrawals ? `<span class="an-key"><i class="k-nav"></i>NAV <i class="k-wd"></i>Withdrawal</span>` : ""}</div>
     <div class="an-mini">
-      <div><span class="label">NAV</span><strong>100 → ${num(f.nav_end, 0)}</strong></div>
+      <div><span class="label">NAV</span><strong>100 → ${num(f.nav_end, 0)}</strong>${f.day_change != null ? `<span class="an-note">${pct(f.day_change, 2)} on the last day</span>` : ""}</div>
       <div><span class="label">CAGR</span><strong>${pct(f.cagr, 1)}</strong></div>
       <div><span class="label">Worst fall</span><strong>${pct(f.max_drawdown, 1)}</strong></div>
     </div>
@@ -1768,7 +1768,7 @@ function renderAnalytics() {
     html += bt?.topup ? renderTopupStudy(bt.topup)
       : `<div class="card"><h2>When to top up</h2><p class="empty">The study isn't on the server (backtest/topup_study.json).</p></div>`;
   } else {
-    if (bt?.falls?.run_on) html += `<p class="small muted an-run">Backtest run on <b>${fmtDate(bt.falls.run_on)}</b></p>`;
+    if (bt?.falls?.run_on) html += `<p class="small muted an-run">${bt.falls.day_change != null ? `Updated every market day after the close. Last: <b>${fmtDate(bt.falls.to)}</b>` : `Backtest run on <b>${fmtDate(bt.falls.run_on)}</b>`}</p>`;
     if (bt?.falls?.points?.length) { btSeries = backtestSeries(bt.falls); html += renderBacktestNav(bt.falls); }
     if (bt?.falls?.withdrawals?.rows?.length) html += renderBacktestWithdrawals(bt.falls);
     if (bt?.models?.length) html += renderBacktest(bt);
