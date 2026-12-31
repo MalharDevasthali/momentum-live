@@ -132,6 +132,12 @@ input:focus, select:focus { outline: 2px solid var(--action); outline-offset: -1
 .chart-readout span b { color: var(--ink); font-weight: 600; margin-left: var(--s1); }
 .chart-readout .extremes { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); flex-basis: 100%; }  /* own line, bottom left */
 .chart-readout i { font-style: normal; color: var(--faint); }
+.chart-marks { --topup: #257de0; display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); margin-top: var(--s3); font-size: 13px; }
+.chart-marks label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.chart-marks input { width: 15px; height: 15px; margin: 0; accent-color: var(--action); cursor: pointer; }
+.chart-marks svg { flex: none; }
+.chart-tip { position: absolute; display: none; pointer-events: none; z-index: 2; padding: 6px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); box-shadow: var(--shadow); font-size: 12px; line-height: 1.5; color: var(--muted); white-space: nowrap; }
+.chart-tip b { color: var(--ink); font-weight: 600; }
 .chart-empty { padding: 60px 0; text-align: center; color: var(--muted); }
 .live-dot { animation: pulse 1.6s ease-in-out infinite; }
 
@@ -366,6 +372,10 @@ body.public #tabs [data-tab="log"], body.public #add-stock-card, body.public #re
             <button type="button" data-chart="nav" title="Growth of the strategy: top-ups and withdrawals don't move it">NAV</button>
             <button type="button" data-chart="aum" title="Book value in rupees, with the money you put in">Value ₹</button>
           </div>
+        </div>
+        <div class="chart-marks" id="chart-marks" role="group" aria-label="Mark on the chart">
+          <label><input type="checkbox" data-mark="topup"><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="var(--topup)"/></svg>Top-ups<span class="muted" data-none></span></label>
+          <label><input type="checkbox" data-mark="withdrawal"><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="none" stroke="var(--gain)" stroke-width="3"/></svg>Withdrawals<span class="muted" data-none></span></label>
         </div>
         <div class="chart-box" id="chart-box"></div>
         <div class="chart-foot">
@@ -830,7 +840,8 @@ function navSeries() {
   if (last && state && navData.today_trading && navData.today > last.date && livePrices && ist >= "09:15") {
     const units = last.units + (navData.today_flow || 0) / last.nav;
     points.push({ date: navData.today, aum: state.portfolio.aum, nav: state.portfolio.aum / units, units,
-                  invested: last.invested + (navData.today_flow || 0), live: true });
+                  invested: last.invested + (navData.today_flow || 0),
+                  flow: navData.today_flow || 0, withdrawn: navData.today_withdrawn, live: true });
   }
   let peak = -Infinity;
   points.forEach((p, i) => {
@@ -992,12 +1003,30 @@ function syncExpandButton() {
   $("chart-hint").textContent = zoomHint(full);
 }
 
+// Top-up and withdrawal dots: off unless ticked. The first deposit is the starting capital, not a top-up.
+const MARKS = {
+  topup: { name: "Top-up", sign: "+", dot: (x, y) => `<circle cx="${x}" cy="${y}" r="5.5" fill="#257de0" stroke="var(--surface)" stroke-width="2"/>` },
+  withdrawal: { name: "Withdrawal", sign: "−", dot: (x, y) => `<circle cx="${x}" cy="${y}" r="5.5" fill="var(--surface)" stroke="var(--gain)" stroke-width="3"/>` },
+};
+const chartMarks = { topup: localStorage.getItem("chartMark.topup") === "1", withdrawal: localStorage.getItem("chartMark.withdrawal") === "1" };
+let markSpots = [];  // the dots on screen: {i, x, y}
+function dayMarks(p) {
+  const withdrawn = p.withdrawn ?? Math.max(0, -(p.flow || 0)), topup = (p.flow || 0) + withdrawn;
+  return [{ kind: "topup", amount: topup }, { kind: "withdrawal", amount: withdrawn }].filter((m) => m.amount > 0.005);
+}
+
 function renderChart() {
   const box = $("chart-box");
   document.querySelectorAll("#chart-range button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.range === chartRange)));
   document.querySelectorAll("#chart-mode button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.chart === chartMode)));
   $("chart-tools").querySelector('[data-z="fit"]').disabled = !isZoomed(chartView);
   const all = navSeries();
+  const marked = all.slice(1).flatMap(dayMarks);
+  document.querySelectorAll("#chart-marks input").forEach((el) => {
+    el.checked = chartMarks[el.dataset.mark];
+    el.closest("label").querySelector("[data-none]").textContent = all.length > 1 && !marked.some((m) => m.kind === el.dataset.mark) ? "(none yet)" : "";
+  });
+  markSpots = [];
   if (all.length < 2) {
     mainGeo = null;
     box.innerHTML = `<div class="chart-empty">${navData ? "The curve starts after the first full trading day." : "Loading the daily history…"}</div>`;
@@ -1035,7 +1064,7 @@ function renderChart() {
 
   const full = isChartFull();
   const W = box.clientWidth || 800, U = 0, gap = 0, padR = 58, padL = 2;  // no band under the chart: "From peak" shows the dip
-  const H = full ? Math.max(250, Math.round(window.innerHeight * 0.92) - 262 - U) : 250;
+  const H = full ? Math.max(250, Math.round(window.innerHeight * 0.92) - 262 - U - $("chart-marks").offsetHeight - 12) : 250;
   $("chart-legend").innerHTML = (chartMode === "nav"
     ? `${legendLine(color, "")}NAV</span>${legendLine("var(--faint)", "", 1)}Start (${navData.start_nav ?? 100})</span>`
     : `${legendLine(color, "")}Book value</span>${legendLine("var(--muted)", "5 4")}Money put in</span>`)
@@ -1058,6 +1087,12 @@ function renderChart() {
   const tickLabel = (v) => chartMode === "nav" ? num(v, 1) : lakh(v);
   const xLabels = timeTicks(w, full ? 6 : 4);
   const startNav = navData.start_nav ?? 100;
+  const shownMarks = (p) => p.date === all[0].date ? [] : dayMarks(p).filter((m) => chartMarks[m.kind]);
+  const dots = points.map((p, i) => shownMarks(p).map((m, k) => {
+    const cx = x(i), cy = y(value(p)) + k * 14;  // both on one day: one under the other
+    if (i >= w.a && i <= w.b) markSpots.push({ i, x: cx, y: cy });
+    return MARKS[m.kind].dot(cx.toFixed(1), cy.toFixed(1));
+  }).join("")).join("");
 
   box.innerHTML = `
     <svg viewBox="0 0 ${W} ${H + gap + U + 22}" height="${H + gap + U + 22}" role="img" aria-label="${chartMode === "nav" ? "NAV" : "Book value"} chart, ${rangeName} ${navChange >= 0 ? "up" : "down"} ${Math.abs(navChange).toFixed(2)} percent">
@@ -1069,12 +1104,24 @@ function renderChart() {
         <path d="${area}" fill="url(#fill)"/>
         ${invested ? `<path d="${invested}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="5 4"/>` : ""}
         <path d="${line}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-        ${last.live ? `<circle class="live-dot" cx="${x(n - 1)}" cy="${y(value(last))}" r="7" fill="${color}" opacity=".25"/><circle cx="${x(n - 1)}" cy="${y(value(last))}" r="3.5" fill="${color}"/>` : ""}
+        ${last.live ? `<circle class="live-dot" cx="${x(n - 1)}" cy="${y(value(last))}" r="7" fill="${color}" opacity=".25"/><circle cx="${x(n - 1)}" cy="${y(value(last))}" r="3.5" fill="${color}"/>` : ""}${dots}
       </g>
       <line class="grid" x1="0" x2="${W - padR + 6}" y1="${H + gap}" y2="${H + gap}"/>
       ${xLabels.map((i, k) => `<text class="axis" x="${x(i)}" y="${H + gap + U + 18}" text-anchor="${k === 0 ? "start" : k === xLabels.length - 1 ? "end" : "middle"}">${fmtDate(points[i].date, { day: "numeric", month: "short" })}</text>`).join("")}
       <g id="chart-cursor" style="display:none"><line id="cursor-line" y1="0" y2="${H + gap + U}" stroke="var(--faint)" stroke-width="1"/><circle id="cursor-dot" r="4.5" fill="var(--surface)" stroke="${color}" stroke-width="2"/></g>
-    </svg>`;
+    </svg><div class="chart-tip" id="chart-tip"></div>`;
+  const showTip = (i) => {
+    const tip = $("chart-tip"), marks = i == null || !points[i] ? [] : shownMarks(points[i]);
+    if (!tip) return;
+    tip.style.display = marks.length ? "block" : "none";
+    if (!marks.length) return;
+    const p = points[i];
+    tip.innerHTML = marks.map((m) => `<b>${MARKS[m.kind].name} ${MARKS[m.kind].sign}${inr(m.amount)}</b><br>`).join("")
+      + `${fmtDate(p.date, { day: "numeric", month: "short", year: "numeric" })} · NAV ${num(p.nav, 2)}`;
+    const k = box.clientWidth / W, top = y(value(p)) * k, below = top + 14 + marks.length * 14;
+    tip.style.left = `${Math.max(0, Math.min(box.clientWidth - tip.offsetWidth, x(i) * k - tip.offsetWidth / 2))}px`;
+    tip.style.top = `${Math.max(0, below + tip.offsetHeight > H ? top - tip.offsetHeight - 12 : below)}px`;
+  };
 
   const readout = $("chart-readout");
   // The readout is docked under the chart: the latest day, or the day under the cursor.
@@ -1097,10 +1144,12 @@ function renderChart() {
   mainGeo = { W, padL, padR, plotH: H - 16, bottom: H + gap + U, n,
     hover: (i) => {
       const cursor = $("chart-cursor");
+      showTip(i);
       if (i == null || !points[i]) { if (cursor) cursor.style.display = "none"; readout.innerHTML = describeAll(last); return; }
       cursor.style.display = "";
       $("cursor-line").setAttribute("x1", x(i)); $("cursor-line").setAttribute("x2", x(i));
       $("cursor-dot").setAttribute("cx", x(i)); $("cursor-dot").setAttribute("cy", y(value(points[i])));
+      if (markSpots.some((m) => m.i === i)) $("cursor-dot").style.display = "none"; else $("cursor-dot").style.removeProperty("display");  // keep the dot's own colour in view
       readout.innerHTML = describeAll(points[i]);
     } };
   if (chartHover != null) mainGeo.hover(chartHover);
@@ -1126,6 +1175,18 @@ $("chart-range").addEventListener("click", (e) => {
 $("chart-mode").addEventListener("click", (e) => {
   const m = e.target.closest("[data-chart]")?.dataset.chart; if (!m) return;
   chartMode = m; try { localStorage.setItem("chartMode", m); } catch {} renderChart();
+});
+$("chart-marks").addEventListener("change", (e) => {
+  const kind = e.target.dataset.mark; if (!kind) return;
+  chartMarks[kind] = e.target.checked; try { localStorage.setItem(`chartMark.${kind}`, e.target.checked ? "1" : "0"); } catch {} renderChart();
+});
+// Touch has no hover: a tap on a dot shows its note, a tap elsewhere hides it.
+$("chart-box").addEventListener("click", (e) => {
+  if (e.pointerType !== "touch" || !mainGeo) return;
+  const r = $("chart-box").getBoundingClientRect(), k = mainGeo.W / r.width;
+  const px = (e.clientX - r.left) * k, py = (e.clientY - r.top) * k;
+  chartHover = markSpots.find((s) => Math.hypot(s.x - px, s.y - py) < 18)?.i ?? null;
+  mainGeo.hover(chartHover);
 });
 new ResizeObserver(() => { if (chartHover == null && !mainZoom.dragging()) renderChart(); }).observe($("chart-box"));
 

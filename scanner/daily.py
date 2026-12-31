@@ -34,7 +34,7 @@ FEED = ROOT / ".cache" / "feed" / "holdings"  # clone of the private momentum-ho
 MONEY = {"amount", "aum", "aum_post", "aum_pre", "booked", "booked_cost", "buy_total", "cash", "charges",
          "entry_charges", "exit_charges", "flow", "funds_added", "holdings", "invested", "kite_cash_to_use",
          "kite_free", "leftover", "left", "market_value", "new_money", "proceeds", "sell_total", "shortfall",
-         "today", "today_flow", "total", "units", "unrealized", "value", "withdrawal", "withdrawn"}
+         "today", "today_flow", "today_withdrawn", "total", "units", "unrealized", "value", "withdrawal", "withdrawn"}
 SHARES = {"qty", "filled"}
 INDEX_URL = "https://nsearchives.nseindia.com/content/indices/ind_close_all_{d:%d%m%Y}.csv"
 INDEX_YAHOO = {"Nifty MidSmallcap 400": "NIFTYMIDSML400"}  # Yahoo's NSE symbol, without .NS
@@ -253,7 +253,7 @@ def main():
                 if level is not None:
                     bench["closes"][day.isoformat()] = level
                 bench["last"] = None
-                nav.update(today=day.isoformat(), today_flow=0.0, today_trading=False)
+                nav.update(today=day.isoformat(), today_flow=0.0, today_withdrawn=0.0, today_trading=False)
                 changed = True
                 print(f"{day}: NSE close, NAV {points[-1]['nav']:.2f}, "
                       f"day {move:+,.0f} ({move / (value - move) * 100:+.2f}%)")
@@ -276,7 +276,7 @@ def main():
             move, value = reprice(state, prices, prev, today, now)
             state["prices_source"] = "yahoo"
             bench["last"] = fresh.get(index_symbol)
-            nav.update(today=today.isoformat(), today_flow=0.0, today_trading=True)
+            nav.update(today=today.isoformat(), today_flow=0.0, today_withdrawn=0.0, today_trading=True)
             changed = True
             print(f"{today} {clock}: Yahoo, AUM {portfolio['aum']:,.0f}, "
                   f"today {move:+,.0f} ({move / (value - move) * 100:+.2f}%)")
