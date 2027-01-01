@@ -1647,7 +1647,7 @@ function renderBacktestNav(f) {
     <div class="an-mini">
       <div><span class="label">NAV</span><strong>100 → ${num(f.nav_end, 0)}</strong>${f.day_change != null ? `<span class="an-note">${pct(f.day_change, 2)} on the last day</span>` : ""}</div>
       <div><span class="label">CAGR</span><strong>${pct(f.cagr, 1)}</strong></div>
-      <div><span class="label">Worst fall</span><strong>${pct(f.max_drawdown, 1)}</strong></div>
+      <div><span class="label">Worst fall</span><strong>${pct(f.max_drawdown, 1)}</strong>${f.falls?.[0] ? `<span class="an-note">${fmtDate(f.falls[0].peak_date)} – ${fmtDate(f.falls[0].low_date)}</span>` : ""}</div>
     </div>
     <div class="chart-box" id="bt-chart"></div>
     <div class="chart-foot"><div class="chart-readout" id="bt-readout"></div>
